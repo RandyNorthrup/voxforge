@@ -3,8 +3,8 @@
   "bands": 20,
   "band_gain": 1.0,
   "carrier_gain": 1.0,
-  "chorus": 0,
-  "distortion": 0.12,
+  "chorus": 0.0,
+  "distortion": 0.0,
   "dry_mix": 0,
   "formant": 0.86,
   "name": "detective",
@@ -14,6 +14,6 @@
   "engine": "tracked",
   "texture": "solo",
   "contour": 0.65,
-  "vibrato": 0.015,
+  "vibrato": 0.0,
   "breath": 0.26
 }

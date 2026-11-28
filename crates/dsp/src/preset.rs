@@ -97,6 +97,15 @@ pub struct Preset {
 }
 
 impl Preset {
+    /// Factory People sketches share a single, unlayered speaker source.
+    #[must_use]
+    pub fn is_human_sketch(&self) -> bool {
+        matches!(
+            self.name.as_str(),
+            "batman" | "cowboy" | "detective" | "elder" | "herald" | "ringmaster"
+        )
+    }
+
     /// Neutral base with formant 1.0 and no effects.
     #[must_use]
     pub fn neutral() -> Self {

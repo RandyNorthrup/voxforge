@@ -1,19 +1,19 @@
 {
-  "band_bias": 0.78,
+  "band_bias": 0.0,
   "bands": 22,
   "band_gain": 1.0,
   "carrier_gain": 1.0,
-  "chorus": 0.035,
-  "distortion": 0.1,
+  "chorus": 0.0,
+  "distortion": 0.0,
   "dry_mix": 0,
-  "formant": 1.24,
+  "formant": 1.0,
   "name": "cowboy",
   "output_gain": 1.0,
-  "pitch": 3,
+  "pitch": -1,
   "waveform": "glottal",
   "engine": "tracked",
   "texture": "solo",
-  "contour": 0.56,
-  "vibrato": 0.11,
-  "breath": 0.12
+  "contour": 1.0,
+  "vibrato": 0.0,
+  "breath": 0.06
 }

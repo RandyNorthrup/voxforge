@@ -42,9 +42,11 @@ enum Collection {
 
 impl Collection {
     fn for_preset(p: &Preset) -> Self {
+        if p.is_human_sketch() {
+            return Self::People;
+        }
         match p.name.as_str() {
             "robot" | "android" | "arcade" | "mission-control" | "synth-choir" => Self::Machines,
-            "batman" | "cowboy" | "detective" | "elder" | "herald" | "ringmaster" => Self::People,
             "alien" | "monster" | "deep-monster" | "goblin" | "wraith" | "dragon" | "pixie" => {
                 Self::Creatures
             }
@@ -208,6 +210,12 @@ impl App {
                 ui.selectable_value(&mut self.collection, value, label);
             }
         });
+        if self.collection == Collection::People {
+            caption(
+                ui,
+                "Live vocoder sketches follow your pronunciation and timing.",
+            );
+        }
         ui.add_space(2.0);
         let voices: Vec<_> = self
             .factory

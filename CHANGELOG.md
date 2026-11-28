@@ -17,6 +17,11 @@ All notable changes to VoxForge are tracked here. Format follows
 
 ### Changed
 
+- Corrected all six People defaults to a single speech-tracked glottal source.
+  Removed the extra octave from Batman, the harmony from Herald, the doubled
+  voices from Elder and Ringmaster, and automatic vibrato, chorus and drive
+  from the group. The library now identifies these as live vocoder sketches.
+
 - Replaced the original weak wet signal with spectral-envelope resynthesis. Factory masks regenerate both pitched speech and consonants. Natural vocal processing is explicitly selectable.
 - Live audio uses bounded sample transfer, sample format conversion and clock compensation. WAV processing compensates the spectral analysis delay.
 

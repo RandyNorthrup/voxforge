@@ -553,6 +553,41 @@ mod tests {
     }
 
     #[test]
+    fn factory_people_render_as_single_speakers_without_added_effects() {
+        use crate::preset::{Engine, Texture, Waveform};
+
+        // Sustained voiced input exercises vibrato, added oscillators,
+        // drive and the delayed chorus tap well after the spectral warm-up.
+        let input = sine_block(12_000, 183.0, 48_000.0);
+        let mut count = 0;
+        for voice in Preset::all().into_iter().filter(Preset::is_human_sketch) {
+            let reference = Preset {
+                engine: Engine::Tracked,
+                waveform: Waveform::Glottal,
+                texture: Texture::Solo,
+                dry_mix: 0.0,
+                chorus: 0.0,
+                vibrato: 0.0,
+                distortion: 0.0,
+                ..voice.clone()
+            };
+            let factory = render(&voice, &input);
+            let clean = render(&reference, &input);
+            assert!(energy(&factory) > 1.0, "{} is silent", voice.name);
+            assert!(
+                factory
+                    .iter()
+                    .zip(clean)
+                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+                "{} adds processing beyond the single-speaker sketch",
+                voice.name
+            );
+            count += 1;
+        }
+        assert_eq!(count, 6);
+    }
+
+    #[test]
     fn characters_are_distinct_on_the_same_spoken_phrase() {
         // Shared factory demo, a dry mono spoken phrase sampled at 24 kHz.
         let phrase: Vec<_> = include_bytes!("../../../assets/demo-24k.pcm")

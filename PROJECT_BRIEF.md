@@ -70,6 +70,16 @@
 10. Use WCAG 2.2 AA criteria applicable to desktop software through WCAG2ICT
     guidance. Verify control semantics through AccessKit and Windows UI
     Automation, plus keyboard access, contrast, target size and reflow.
+11. Human character replacement must carry the requested accent, pronunciation
+    and delivery from a neutral read. Cowboy calls for a man's Southern drawl.
+    Batman calls for controlled, intimate menace that works on a quiet line.
+    Ring Announcer calls for a Bruce Buffer-like buildup and emphatic finish.
+    Movie Announcer calls for a measured trailer read with deliberate pauses.
+    Judge the unprocessed character performances first using the same words
+    and unlabeled takes. The existing People vocoder sketches have a separate
+    acceptance criterion: one voice, with artificial doubling, pitch wobble,
+    chorus and distortion off by default. Effects require a reason grounded
+    in what the listener should hear from the role.
 
 - Must-have for 0.1.0: GUI preset browser, live mic monitor, WAV import/
   export, 6 fun presets (robot, alien, monster, batman, cowboy plus one

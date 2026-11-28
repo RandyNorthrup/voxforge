@@ -157,7 +157,10 @@ Build on M1–M3. The shared DSP owns all sound shaping. The GUI audio module ow
 The profile covers 23 factory voices, keyboard and CC input, local recordings and optional OSC. Offline ASR compares the same excerpt before and after processing. Keep private recordings and audition exports out of Git. Native UI evidence uses AccessKit and Axe.Windows. The native audit tool is development-only. `midir` 0.11.2 (MIT), `rosc` 0.11.4 and `rustfft` 6.4.1 (MIT/Apache-2.0) build with the pinned workspace and are covered by audit and deny.
 
 The DSP uses checked, bounded casts for FFT interpolation bins, fractional delay taps and audio rates. GUI conversions cover normalized interpolation and device rates. Existing CLI PCM casts clamp to full scale. Tests use short exact frame counts. Each numeric lint exception names its rule and bound at the operation.
-```quality-ledger
+
+<details><summary>M4 verification snapshot at commit 7e5b863</summary>
+
+```json
 {
   "schema_version": 1,
   "work": {
@@ -965,6 +968,393 @@ The DSP uses checked, bounded casts for FFT interpolation bins, fractional delay
     "pending_operations": [],
     "next_action": "Listen to the private audition reel, check the intended microphone and headphones, and try the supplied controller layout on the target tablet.",
     "source_revision": "1c5fc691cb4a65ba07ee24b9ccd07ea7e7cce82c"
+  }
+}
+```
+
+</details>
+
+## M5 — Human character performances
+
+The owner rejected the M4 human masks as character replacement. The earlier gate measured intelligibility, carrier response and routing. The human cast requires voice, accent, pronunciation and delivery that a listener can recognize. Evaluate Cowboy, Batman, Ring Announcer and Movie Announcer on the same words without music, crowd, room effects or post-processing. Ringmaster remains a legacy vocoder preset. Ring Announcer and Movie Announcer are distinct performance targets.
+
+Keep the DSP presets and their existing names compatible. Remove automatic detuning, sub-octaves, harmonies, synthetic vibrato, chorus and clipping from the People factory defaults. Expose the live People collection as vocoder sketches. Keep user-authored controls editable. Verify the shipped audio path against the same single-speaker settings and use a temporary reintroduced harmony to prove regression sensitivity.
+
+Produce local, blinded audition WAVs and record their generation method and word checks. The performer determines whether the targets work by ear. User recordings, transcripts, model weights and private audition exports stay outside Git and the release package. A live character renderer still needs sustained speech, musical control, and measured end-to-end latency on the intended Windows hardware.
+```quality-ledger
+{
+  "schema_version": 1,
+  "work": {
+    "id": "M5",
+    "title": "Human character performances",
+    "scope_revision": 1,
+    "brief": "PROJECT_BRIEF.md",
+    "brief_reason": null,
+    "rules": [
+      {
+        "path": "AGENTS.md",
+        "revision": "1"
+      }
+    ],
+    "inputs": [
+      "Cargo.toml",
+      "Cargo.lock"
+    ],
+    "environment": {
+      "platform": "windows",
+      "tools": {
+        "python": "3.14.10",
+        "rustc": "1.99.1",
+        "cargo": "1.99.1"
+      }
+    }
+  },
+  "requirements": [
+    {
+      "id": "REQ-defaults",
+      "statement": "Correct character-breaking factory processing and identify the current People sounds as sketches.",
+      "priority": "critical",
+      "acceptance": [
+        "AC-defaults"
+      ],
+      "superseded_by": null
+    },
+    {
+      "id": "REQ-audition",
+      "statement": "Audition four human performances before live integration.",
+      "priority": "critical",
+      "acceptance": [
+        "AC-audition"
+      ],
+      "superseded_by": null
+    },
+    {
+      "id": "REQ-live",
+      "statement": "Deliver and validate a live speaker replacement path.",
+      "priority": "critical",
+      "acceptance": [
+        "AC-live"
+      ],
+      "superseded_by": null
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-defaults",
+      "requirement": "REQ-defaults",
+      "given": "Six factory People presets, a fixed spoken input and a freshly allocated voice processor",
+      "when": "Render each preset with its factory settings and compare to a single-speaker reference",
+      "then": "Every render is voiced and identical to the reference with modulation, harmonic layers and drive disabled.",
+      "checks": [
+        "behavior",
+        "red"
+      ],
+      "manual_reason": null
+    },
+    {
+      "id": "AC-audition",
+      "requirement": "REQ-audition",
+      "given": "A complete neutral sentence from a local recording",
+      "when": "Independently render four descriptions and provide unlabeled dry files and a separate key",
+      "then": "Listener identifies all four intended roles, confirms words and selects the performances to develop.",
+      "checks": [
+        "manual"
+      ],
+      "manual_reason": "Performer judgments about accent, identity and delivery require a listener."
+    },
+    {
+      "id": "AC-live",
+      "requirement": "REQ-live",
+      "given": "An accepted character and an ordinary live read",
+      "when": "Speak continuously into the Windows studio",
+      "then": "The role remains recognizable at a measured playable latency in the recording workflow.",
+      "checks": [
+        "manual"
+      ],
+      "manual_reason": "Requires accepted character targets, physical latency measurements and performer listening."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "M5-defaults",
+      "purpose": "Correct character-breaking factory processing and identify the current People sounds as sketches.",
+      "acceptance": [
+        "AC-defaults"
+      ],
+      "depends_on": [],
+      "changes": [
+        {"path": "crates/dsp/src/preset.rs", "action": "modify"},
+        {"path": "crates/dsp/src/dsp.rs", "action": "modify"},
+        {"path": "crates/gui/src/design.rs", "action": "modify"},
+        {"path": "crates/gui/src/main.rs", "action": "modify"},
+        {"path": "README.md", "action": "modify"},
+        {"path": "CHANGELOG.md", "action": "modify"},
+        {"path": "presets/batman.json", "action": "modify"},
+        {"path": "presets/cowboy.json", "action": "modify"},
+        {"path": "presets/detective.json", "action": "modify"},
+        {"path": "presets/elder.json", "action": "modify"},
+        {"path": "presets/herald.json", "action": "modify"},
+        {"path": "presets/ringmaster.json", "action": "modify"}
+      ],
+      "status": "verified",
+      "evidence": [
+        "M5-default-render",
+        "M5-extra-octave"
+      ],
+      "blocker": null,
+      "superseded_by": null
+    },
+    {
+      "id": "M5-audition",
+      "purpose": "Audition four human performances before live integration.",
+      "acceptance": [
+        "AC-audition"
+      ],
+      "depends_on": [],
+      "changes": [
+        {"path": "docs/verification/studio-checks.md", "action": "modify"}
+      ],
+      "status": "implemented",
+      "evidence": [],
+      "blocker": null,
+      "superseded_by": null
+    },
+    {
+      "id": "M5-live",
+      "purpose": "Deliver and validate a live speaker replacement path.",
+      "acceptance": [
+        "AC-live"
+      ],
+      "depends_on": [
+        "M5-audition"
+      ],
+      "changes": [
+        {"path": "crates/gui/src/audio.rs", "action": "modify"}
+      ],
+      "status": "planned",
+      "evidence": [],
+      "blocker": null,
+      "superseded_by": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "M5-review",
+      "acceptance": [
+        "AC-defaults",
+        "AC-audition",
+        "AC-live"
+      ],
+      "kind": "readiness",
+      "status": "stale",
+      "command": [],
+      "method": "Inspected actual defaults, signal path, six affected human sketches and the distinct audition and live acceptance criteria.",
+      "environment": {
+        "platform": "windows",
+        "tools": {
+          "python": "3.14.10",
+          "rustc": "1.99.1",
+          "cargo": "1.99.1"
+        }
+      },
+      "exit_code": null,
+      "artifact": {"path": "docs/verification/studio-review.md", "sha256": "df4710408409a635b39da9af238d6167a1aab521cea8e6227422d4439d03f282"},
+      "inputs": [
+        {"path": "AGENTS.md", "sha256": "09e6c5dac339b470aade55925da4c681c8e6d6b95a7253a3967d3f8dd1d86119"},
+        {"path": "Cargo.lock", "sha256": "d7f970ece4418f18485a282394bfc246b0cb3740ac8e48ad14b1699abaea6e19"},
+        {"path": "Cargo.toml", "sha256": "243aed4eaf921bc4a1b0a6fa000f772f97d83bf38d9c0b3b0ecb80b04f31814b"},
+        {"path": "PROJECT_BRIEF.md", "sha256": "4b53318a07ab7006b67c3e598834babc904a58998da49f4e21ad0035cccf85d9"}
+      ],
+      "scope_sha256": "01cbe7544fadc053795997626d913c8730fae8edee7e435df6e045c29f45e8bc",
+      "red": null,
+      "reason": "The archived M4 section was whitespace-normalized. The active criteria were checked again."
+    },
+    {
+      "id": "M5-reviewed-scope",
+      "acceptance": [
+        "AC-defaults",
+        "AC-audition",
+        "AC-live"
+      ],
+      "kind": "readiness",
+      "status": "pass",
+      "command": [],
+      "method": "Rechecked the factory-default scope, four audition targets and separate live target against the corrected brief.",
+      "environment": {
+        "platform": "windows",
+        "tools": {
+          "python": "3.14.10",
+          "rustc": "1.99.1",
+          "cargo": "1.99.1"
+        }
+      },
+      "exit_code": null,
+      "artifact": {"path": "docs/verification/studio-review.md", "sha256": "df4710408409a635b39da9af238d6167a1aab521cea8e6227422d4439d03f282"},
+      "inputs": [
+        {"path": "AGENTS.md", "sha256": "09e6c5dac339b470aade55925da4c681c8e6d6b95a7253a3967d3f8dd1d86119"},
+        {"path": "Cargo.lock", "sha256": "d7f970ece4418f18485a282394bfc246b0cb3740ac8e48ad14b1699abaea6e19"},
+        {"path": "Cargo.toml", "sha256": "243aed4eaf921bc4a1b0a6fa000f772f97d83bf38d9c0b3b0ecb80b04f31814b"},
+        {"path": "PROJECT_BRIEF.md", "sha256": "4b53318a07ab7006b67c3e598834babc904a58998da49f4e21ad0035cccf85d9"}
+      ],
+      "scope_sha256": "4169ac7b776ace6ab52c406e463730ba0a8edb4727c9c6ad78fca837567829c0",
+      "red": null,
+      "reason": null
+    },
+    {
+      "id": "M5-default-render",
+      "acceptance": [
+        "AC-defaults"
+      ],
+      "kind": "behavior",
+      "status": "pass",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--locked",
+        "factory_people_render_as_single_speakers_without_added_effects",
+        "--",
+        "--nocapture"
+      ],
+      "method": "Ran the factory-render test against all six People presets and their single-speaker reference. The baseline and restored runs each discovered and passed the named test.",
+      "environment": {
+        "platform": "windows",
+        "tools": {
+          "python": "3.14.10",
+          "rustc": "1.99.1",
+          "cargo": "1.99.1"
+        }
+      },
+      "exit_code": 0,
+      "artifact": {"path": "docs/verification/character-effects-drill.txt", "sha256": "9feacd3323a3f5a9d6b1c9a2aa0e2bc9a90f6ad2ae623ccb5f52ec573843b80c"},
+      "inputs": [
+        {"path": "AGENTS.md", "sha256": "09e6c5dac339b470aade55925da4c681c8e6d6b95a7253a3967d3f8dd1d86119"},
+        {"path": "CHANGELOG.md", "sha256": "05e25b057d783fd11556fe0df5392584690051c234226fa454071853d72d8eec"},
+        {"path": "Cargo.lock", "sha256": "d7f970ece4418f18485a282394bfc246b0cb3740ac8e48ad14b1699abaea6e19"},
+        {"path": "Cargo.toml", "sha256": "243aed4eaf921bc4a1b0a6fa000f772f97d83bf38d9c0b3b0ecb80b04f31814b"},
+        {"path": "PROJECT_BRIEF.md", "sha256": "4b53318a07ab7006b67c3e598834babc904a58998da49f4e21ad0035cccf85d9"},
+        {"path": "README.md", "sha256": "9499b24d40e797450be8f0c82ba1554dbfd340953f5723e470255d4dcc8eb7b4"},
+        {"path": "crates/dsp/src/dsp.rs", "sha256": "bc9faa67c1a9d35aa2b4958baacaa3b2220a92b267636264b056795bdc8a9423"},
+        {"path": "crates/dsp/src/preset.rs", "sha256": "0433dd92ecdf01ce85c1415452ca496445f16521386b4025c1377cd35ff5bba3"},
+        {"path": "crates/gui/src/design.rs", "sha256": "57e394d565bb04026b41bb4d690d7cf6a907a106f5f0b55693c81d8a3780817c"},
+        {"path": "crates/gui/src/main.rs", "sha256": "b159661f35f73659180b244b7d2033f9baf356411062a281ae503a72933a8f71"},
+        {"path": "presets/batman.json", "sha256": "d7e6141b8285a9b926ca96ff1b5d9ff429864ec5b4161687bd46e5090d710a00"},
+        {"path": "presets/cowboy.json", "sha256": "bc0623abd3379b7f4373185b6bf67531bb7f57b49d70278982f206932161a2f0"},
+        {"path": "presets/detective.json", "sha256": "3abf73d9219b112cceab6aecad8de2a7230ce5f7c7326c09d005d6b64d837911"},
+        {"path": "presets/elder.json", "sha256": "7de86ce942d9e3c2b2076c139334ae828d8cdb2c5e78275c73e6246fe0e1798a"},
+        {"path": "presets/herald.json", "sha256": "781170f161c489c71c94bf07da1b2431a0954bbcef71af0933ff77cfe35d395e"},
+        {"path": "presets/ringmaster.json", "sha256": "013fc6ef118888423a0e397530544c0193f336c1cc283fee477c5c74bc278ac8"}
+      ],
+      "scope_sha256": "f6d129b43e6dab4118fd13043bd11998aaf30815d6d9a1fb622d809942e31f10",
+      "red": null,
+      "reason": null
+    },
+    {
+      "id": "M5-extra-octave",
+      "acceptance": [
+        "AC-defaults"
+      ],
+      "kind": "red",
+      "status": "pass",
+      "command": [
+        "python",
+        "-X",
+        "utf8",
+        "-u",
+        "target/qc/character-performance/drill.py"
+      ],
+      "method": "Injected an extra sub-octave into the Batman JSON in an isolated copy, observed the intended waveform mismatch and restored the exact preset.",
+      "environment": {
+        "platform": "windows",
+        "tools": {
+          "python": "3.14.10",
+          "rustc": "1.99.1",
+          "cargo": "1.99.1"
+        }
+      },
+      "exit_code": 0,
+      "artifact": {"path": "docs/verification/character-effects-drill.txt", "sha256": "9feacd3323a3f5a9d6b1c9a2aa0e2bc9a90f6ad2ae623ccb5f52ec573843b80c"},
+      "inputs": [
+        {"path": "AGENTS.md", "sha256": "09e6c5dac339b470aade55925da4c681c8e6d6b95a7253a3967d3f8dd1d86119"},
+        {"path": "CHANGELOG.md", "sha256": "05e25b057d783fd11556fe0df5392584690051c234226fa454071853d72d8eec"},
+        {"path": "Cargo.lock", "sha256": "d7f970ece4418f18485a282394bfc246b0cb3740ac8e48ad14b1699abaea6e19"},
+        {"path": "Cargo.toml", "sha256": "243aed4eaf921bc4a1b0a6fa000f772f97d83bf38d9c0b3b0ecb80b04f31814b"},
+        {"path": "PROJECT_BRIEF.md", "sha256": "4b53318a07ab7006b67c3e598834babc904a58998da49f4e21ad0035cccf85d9"},
+        {"path": "README.md", "sha256": "9499b24d40e797450be8f0c82ba1554dbfd340953f5723e470255d4dcc8eb7b4"},
+        {"path": "crates/dsp/src/dsp.rs", "sha256": "bc9faa67c1a9d35aa2b4958baacaa3b2220a92b267636264b056795bdc8a9423"},
+        {"path": "crates/dsp/src/preset.rs", "sha256": "0433dd92ecdf01ce85c1415452ca496445f16521386b4025c1377cd35ff5bba3"},
+        {"path": "crates/gui/src/design.rs", "sha256": "57e394d565bb04026b41bb4d690d7cf6a907a106f5f0b55693c81d8a3780817c"},
+        {"path": "crates/gui/src/main.rs", "sha256": "b159661f35f73659180b244b7d2033f9baf356411062a281ae503a72933a8f71"},
+        {"path": "presets/batman.json", "sha256": "d7e6141b8285a9b926ca96ff1b5d9ff429864ec5b4161687bd46e5090d710a00"},
+        {"path": "presets/cowboy.json", "sha256": "bc0623abd3379b7f4373185b6bf67531bb7f57b49d70278982f206932161a2f0"},
+        {"path": "presets/detective.json", "sha256": "3abf73d9219b112cceab6aecad8de2a7230ce5f7c7326c09d005d6b64d837911"},
+        {"path": "presets/elder.json", "sha256": "7de86ce942d9e3c2b2076c139334ae828d8cdb2c5e78275c73e6246fe0e1798a"},
+        {"path": "presets/herald.json", "sha256": "781170f161c489c71c94bf07da1b2431a0954bbcef71af0933ff77cfe35d395e"},
+        {"path": "presets/ringmaster.json", "sha256": "013fc6ef118888423a0e397530544c0193f336c1cc283fee477c5c74bc278ac8"}
+      ],
+      "scope_sha256": "f6d129b43e6dab4118fd13043bd11998aaf30815d6d9a1fb622d809942e31f10",
+      "red": {
+        "mutation": "presets/batman.json: \"texture\": \"solo\" -> \"texture\": \"sub\"",
+        "baseline_exit": 0,
+        "mutated_exit": 101,
+        "restored_exit": 0,
+        "expected_diagnostic": "batman adds processing beyond the single-speaker sketch",
+        "observed_diagnostic": "batman adds processing beyond the single-speaker sketch",
+        "before": [
+          {"path": "presets/batman.json", "sha256": "d7e6141b8285a9b926ca96ff1b5d9ff429864ec5b4161687bd46e5090d710a00"}
+        ],
+        "mutated": [
+          {"path": "presets/batman.json", "sha256": "609b088f914a17056544ca3e07dc86a3f769c7630a1efdc83ef71e39bda689f5"}
+        ],
+        "after": [
+          {"path": "presets/batman.json", "sha256": "d7e6141b8285a9b926ca96ff1b5d9ff429864ec5b4161687bd46e5090d710a00"}
+        ]
+      },
+      "reason": null
+    }
+  ],
+  "checkpoint": {
+    "scope_sha256": "4169ac7b776ace6ab52c406e463730ba0a8edb4727c9c6ad78fca837567829c0",
+    "inputs": [
+      {"path": "AGENTS.md", "sha256": "09e6c5dac339b470aade55925da4c681c8e6d6b95a7253a3967d3f8dd1d86119"},
+      {"path": "CHANGELOG.md", "sha256": "05e25b057d783fd11556fe0df5392584690051c234226fa454071853d72d8eec"},
+      {"path": "Cargo.lock", "sha256": "d7f970ece4418f18485a282394bfc246b0cb3740ac8e48ad14b1699abaea6e19"},
+      {"path": "Cargo.toml", "sha256": "243aed4eaf921bc4a1b0a6fa000f772f97d83bf38d9c0b3b0ecb80b04f31814b"},
+      {"path": "PROJECT_BRIEF.md", "sha256": "4b53318a07ab7006b67c3e598834babc904a58998da49f4e21ad0035cccf85d9"},
+      {"path": "README.md", "sha256": "9499b24d40e797450be8f0c82ba1554dbfd340953f5723e470255d4dcc8eb7b4"},
+      {"path": "crates/dsp/src/dsp.rs", "sha256": "bc9faa67c1a9d35aa2b4958baacaa3b2220a92b267636264b056795bdc8a9423"},
+      {"path": "crates/dsp/src/preset.rs", "sha256": "0433dd92ecdf01ce85c1415452ca496445f16521386b4025c1377cd35ff5bba3"},
+      {"path": "crates/gui/src/audio.rs", "sha256": "9deb9e7b756c87108ef0b77c1eac7dbc52225b20148a98491eca41b0e434befb"},
+      {"path": "crates/gui/src/design.rs", "sha256": "57e394d565bb04026b41bb4d690d7cf6a907a106f5f0b55693c81d8a3780817c"},
+      {"path": "crates/gui/src/main.rs", "sha256": "b159661f35f73659180b244b7d2033f9baf356411062a281ae503a72933a8f71"},
+      {"path": "docs/verification/studio-checks.md", "sha256": "972c892a16a3fd64e3480c2b87526324f63bef0e4d3744f4b898801a1bcee4c6"},
+      {"path": "presets/batman.json", "sha256": "d7e6141b8285a9b926ca96ff1b5d9ff429864ec5b4161687bd46e5090d710a00"},
+      {"path": "presets/cowboy.json", "sha256": "bc0623abd3379b7f4373185b6bf67531bb7f57b49d70278982f206932161a2f0"},
+      {"path": "presets/detective.json", "sha256": "3abf73d9219b112cceab6aecad8de2a7230ce5f7c7326c09d005d6b64d837911"},
+      {"path": "presets/elder.json", "sha256": "7de86ce942d9e3c2b2076c139334ae828d8cdb2c5e78275c73e6246fe0e1798a"},
+      {"path": "presets/herald.json", "sha256": "781170f161c489c71c94bf07da1b2431a0954bbcef71af0933ff77cfe35d395e"},
+      {"path": "presets/ringmaster.json", "sha256": "013fc6ef118888423a0e397530544c0193f336c1cc283fee477c5c74bc278ac8"}
+    ],
+    "environment": {
+      "platform": "windows",
+      "tools": {
+        "python": "3.14.10",
+        "rustc": "1.99.1",
+        "cargo": "1.99.1"
+      }
+    },
+    "verified_tasks": [
+      "M5-defaults"
+    ],
+    "pending_operations": [
+      {
+        "id": "listen-to-cast",
+        "description": "Four dry local takes exist. The owner has not yet rated character identity and delivery.",
+        "next_action": "Listen to the unlabeled reel and identify each role before consulting the listening key."
+      }
+    ],
+    "next_action": "Use the listening feedback to select or revise the actors. Benchmark a continuous live replacement engine before claiming playable latency.",
+    "source_revision": "7e5b86360a929b1eee67be78394c032e7b121c20"
   }
 }
 ```

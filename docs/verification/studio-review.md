@@ -10,3 +10,9 @@ Reviewed the clean Windows checkout, the existing brief and M1–M3 plan, all ei
 The controller request extends M4 to polyphonic USB MIDI and an accessible piano. Windows enumerated MPK mini 3. All factory sounds now require resynthesis, including tracked vocals. Verify held-note spectra, release and input isolation, pitch following, MIDI connection, and keyboard operation.
 
 Final scope includes 18 independent character masks, five studio voices, on-device comparisons using private voice takes, MIDI knob pickup and pitch bend. OSC is explicit opt-in, restricted to a selected peer and tested on loopback. UI verification includes WCAG2ICT-based contrast, target sizes, reflow, named controls, native UIA rules and assistive invocation.
+
+## M5 character review
+
+At 7e5b863, Batman mixed in a sub-octave, Herald a fifth, and Elder and Ringmaster a detuned second oscillator. Cowboy added chorus and vibrato to a single glottal carrier. Detective also had imposed vibrato and drive. All six People presets used distortion. The owner's examples call for individual speakers whose identity survives a quiet, dry read.
+
+Keep the factory IDs and the explicit performance controls. Verify the six default renders against a single glottal speaker with modulation and distortion disabled. Inspect the separate voice-design auditions using the same words, one isolated performance per file and a separate listening key. Human role recognition and live performance remain listening and latency gates.

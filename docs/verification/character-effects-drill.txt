@@ -1,0 +1,5 @@
+single-speaker | cargo test --workspace --locked factory_people_render_as_single_speakers_without_added_effects -- --nocapture
+Mutation: "texture": "solo" -> "texture": "sub"
+Baseline 0, mutated 101, restored 0
+batman adds processing beyond the single-speaker sketch
+Restored SHA-256 d7e6141b8285a9b926ca96ff1b5d9ff429864ec5b4161687bd46e5090d710a00

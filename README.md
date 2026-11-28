@@ -33,6 +33,8 @@ Windows live voice studio with 18 character masks, five studio vocals, an on-scr
 
 Every factory sound uses a synthetic source. The microphone supplies the changing speech spectrum. Each character has its own combination of carrier, register, resonance, noise and movement. The dry voice starts at zero. Singing and narration follow your pitch. **Fine tuning → Voice engine → Natural vocal** keeps the original voice for a conventionally processed take.
 
+The six **People** presets are live vocoder sketches. They use one pitch-following source with chorus, automatic vibrato and distortion off. Your spoken accent and timing carry through. Convincing character replacement, including a Southern drawl or a trailer narrator's delivery from a neutral read, is a separate performance target under audition.
+
 ## Play a MIDI controller
 
 Connect the controller before opening VoxForge or choose it from **MIDI input**. VoxForge selects an available **MPK mini** on launch. The piano highlights held notes, including notes sustained with a pedal. The octave buttons move the on-screen range. Hold a key with the pointer, or Tab to a piano key and hold Space or Enter. Enable **Latch keys** to build a chord one key at a time. Tap again or use **Release keys**. Up to eight notes sound together. The pitch wheel bends two semitones each way.
