@@ -22,10 +22,14 @@ committed as an SVG so it stays editable:
 2. On GitHub: repo page → **Settings** → **General** → **Social Preview**
    → **Edit** → **Upload image** → upload the PNG → **Save**.
 
-Browser automation (Chrome control) cannot do this step: the social
-preview upload is a logged-in GitHub settings page, not a local page, so
-it needs your signed-in session. The 20-second manual upload above is the
-real path.
+Chrome Control MCP (your `chrome-control` server) can drive this since the
+2026-11-28 settings restore: start a session with the `mcp__chrome_control__browser_*`
+tools loaded, open `https://github.com/RandyNorthrup/voxforge/settings` in
+the agent tab (your signed-in session), take a snapshot, and use
+`browser_upload` on the file input — no native dialog needed. The server
+binary, entry file, and approval rules were already in place; only the
+`mcpServers` entry in `~/.config/muse/settings.json` had been dropped, and
+is restored (backup at `settings.json.bak-2026-11-28`).
 
 ## Secrets and owners actions
 
