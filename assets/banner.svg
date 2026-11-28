@@ -12,22 +12,23 @@
   </defs>
   <rect width="1200" height="320" rx="16" fill="url(#bg)"/>
   <g fill="url(#wave)" opacity="0.9">
-    <rect x="100" y="120" width="14" height="80" rx="7"/>
-    <rect x="140" y="100" width="14" height="120" rx="7"/>
-    <rect x="180" y="80" width="14" height="160" rx="7"/>
-    <rect x="220" y="110" width="14" height="100" rx="7"/>
-    <rect x="260" y="60" width="14" height="200" rx="7"/>
-    <rect x="300" y="95" width="14" height="130" rx="7"/>
-    <rect x="340" y="130" width="14" height="60" rx="7"/>
-    <rect x="860" y="130" width="14" height="60" rx="7"/>
-    <rect x="900" y="95" width="14" height="130" rx="7"/>
-    <rect x="940" y="60" width="14" height="200" rx="7"/>
-    <rect x="980" y="110" width="14" height="100" rx="7"/>
-    <rect x="1020" y="80" width="14" height="160" rx="7"/>
-    <rect x="1060" y="100" width="14" height="120" rx="7"/>
-    <rect x="1100" y="120" width="14" height="80" rx="7"/>
+    <rect x="70" y="120" width="14" height="80" rx="7"/>
+    <rect x="105" y="100" width="14" height="120" rx="7"/>
+    <rect x="140" y="80" width="14" height="160" rx="7"/>
+    <rect x="175" y="110" width="14" height="100" rx="7"/>
+    <rect x="210" y="60" width="14" height="200" rx="7"/>
+    <rect x="245" y="95" width="14" height="130" rx="7"/>
+    <rect x="280" y="130" width="14" height="60" rx="7"/>
+    <rect x="906" y="130" width="14" height="60" rx="7"/>
+    <rect x="941" y="95" width="14" height="130" rx="7"/>
+    <rect x="976" y="60" width="14" height="200" rx="7"/>
+    <rect x="1011" y="110" width="14" height="100" rx="7"/>
+    <rect x="1046" y="80" width="14" height="160" rx="7"/>
+    <rect x="1081" y="100" width="14" height="120" rx="7"/>
+    <rect x="1116" y="120" width="14" height="80" rx="7"/>
   </g>
-  <text x="600" y="150" font-family="Segoe UI, Arial, sans-serif" font-size="72" font-weight="700" fill="#f8fafc" text-anchor="middle">VoxForge</text>
-  <text x="600" y="200" font-family="Segoe UI, Arial, sans-serif" font-size="28" fill="#cbd5e1" text-anchor="middle">Standalone voice effects — robot, alien, monster, batman, cowboy, plus clean pro presets</text>
-  <text x="600" y="245" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#94a3b8" text-anchor="middle">Rust · Live mic + WAV files · GUI + CLI · 0.1.0 beta</text>
+  <text x="600" y="140" font-family="Segoe UI, Arial, sans-serif" font-size="72" font-weight="700" fill="#f8fafc" text-anchor="middle">VoxForge</text>
+  <text x="600" y="195" font-family="Segoe UI, Arial, sans-serif" font-size="30" fill="#cbd5e1" text-anchor="middle">Robot. Alien. Monster. Batman. Cowboy.</text>
+  <text x="600" y="232" font-family="Segoe UI, Arial, sans-serif" font-size="23" fill="#94a3b8" text-anchor="middle">Plus clean pro presets for singing and voice-over</text>
+  <text x="600" y="272" font-family="Segoe UI, Arial, sans-serif" font-size="21" fill="#64748b" text-anchor="middle">Rust &#183; Live mic + WAV files &#183; GUI + CLI &#183; 0.1.0 beta</text>
 </svg>

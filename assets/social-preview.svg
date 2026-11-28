@@ -12,19 +12,19 @@
   </defs>
   <rect width="1280" height="640" fill="url(#bg)"/>
   <g fill="url(#wave)" opacity="0.9">
-    <rect x="140" y="200" width="20" height="240" rx="10"/>
-    <rect x="190" y="160" width="20" height="320" rx="10"/>
-    <rect x="240" y="110" width="20" height="420" rx="10"/>
-    <rect x="290" y="180" width="20" height="280" rx="10"/>
-    <rect x="340" y="90" width="20" height="460" rx="10"/>
-    <rect x="920" y="180" width="20" height="280" rx="10"/>
-    <rect x="970" y="90" width="20" height="460" rx="10"/>
-    <rect x="1020" y="110" width="20" height="420" rx="10"/>
-    <rect x="1070" y="160" width="20" height="320" rx="10"/>
-    <rect x="1120" y="200" width="20" height="240" rx="10"/>
+    <rect x="60" y="200" width="20" height="240" rx="10"/>
+    <rect x="100" y="160" width="20" height="320" rx="10"/>
+    <rect x="140" y="110" width="20" height="420" rx="10"/>
+    <rect x="180" y="180" width="20" height="280" rx="10"/>
+    <rect x="220" y="90" width="20" height="460" rx="10"/>
+    <rect x="1040" y="90" width="20" height="460" rx="10"/>
+    <rect x="1080" y="180" width="20" height="280" rx="10"/>
+    <rect x="1120" y="110" width="20" height="420" rx="10"/>
+    <rect x="1160" y="160" width="20" height="320" rx="10"/>
+    <rect x="1200" y="200" width="20" height="240" rx="10"/>
   </g>
-  <text x="640" y="280" font-family="Segoe UI, Arial, sans-serif" font-size="120" font-weight="700" fill="#f8fafc" text-anchor="middle">VoxForge</text>
-  <text x="640" y="360" font-family="Segoe UI, Arial, sans-serif" font-size="44" fill="#cbd5e1" text-anchor="middle">Robot. Alien. Monster. Batman. Cowboy.</text>
-  <text x="640" y="420" font-family="Segoe UI, Arial, sans-serif" font-size="36" fill="#94a3b8" text-anchor="middle">Plus clean pro presets for singing and voice-over</text>
-  <text x="640" y="520" font-family="Segoe UI, Arial, sans-serif" font-size="28" fill="#64748b" text-anchor="middle">Rust · Live mic + WAV files · GUI + CLI · 0.1.0 beta</text>
+  <text x="640" y="275" font-family="Segoe UI, Arial, sans-serif" font-size="108" font-weight="700" fill="#f8fafc" text-anchor="middle">VoxForge</text>
+  <text x="640" y="355" font-family="Segoe UI, Arial, sans-serif" font-size="40" fill="#cbd5e1" text-anchor="middle">Robot. Alien. Monster. Batman. Cowboy.</text>
+  <text x="640" y="415" font-family="Segoe UI, Arial, sans-serif" font-size="34" fill="#94a3b8" text-anchor="middle">Clean pro presets for singing and voice-over</text>
+  <text x="640" y="515" font-family="Segoe UI, Arial, sans-serif" font-size="28" fill="#64748b" text-anchor="middle">Rust &#183; Live mic + WAV files &#183; GUI + CLI &#183; 0.1.0 beta</text>
 </svg>
