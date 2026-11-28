@@ -235,6 +235,34 @@ mod tests {
     }
 
     #[test]
+    fn ten_ms_block_stays_fast() {
+        // 480 samples at 48 kHz is a 10 ms live block. The whole
+        // vocoder path must stay far under the 50 ms budget.
+        let input = sine_block(480, CARRIER_HZ, 48000.0);
+        let mut vocoder = Vocoder::new(Preset::robot().bands);
+        let mut output = vec![0.0; input.len()];
+        let start = std::time::Instant::now();
+        let preset = Preset::monster();
+        vocoder.process_block(&input, &mut output, &preset, 48000.0);
+        let elapsed = start.elapsed();
+        assert!(output.iter().all(|sample| sample.is_finite()));
+        assert!(
+            elapsed.as_millis() < 50,
+            "10 ms block took {elapsed:?}, budget is 50 ms"
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "input/output length mismatch")]
+    fn mismatched_block_lengths_panic() {
+        let mut vocoder = Vocoder::new(4);
+        let input = vec![0.0; 10];
+        let mut output = vec![0.0; 9];
+        let preset = Preset::neutral();
+        vocoder.process_block(&input, &mut output, &preset, 48000.0);
+    }
+
+    #[test]
     fn output_is_clamped() {
         let mut vocoder = Vocoder::new(4);
         let input = vec![1.0; 64];

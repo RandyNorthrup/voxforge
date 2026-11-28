@@ -49,7 +49,7 @@ Binaries land in `target\release\`: `voxforge-gui.exe` and `voxforge-cli.exe`.
 cargo run -p voxforge-gui --release
 ```
 
-Pick a preset, tune the sliders, press **Start live**, speak into the mic. Press **Stop live** to release the device.
+Pick a preset, tune the sliders, press **Start live**, speak into the mic. Press **Stop live** to release the device. Use **Save custom** / **Load custom** to persist your slider settings to `custom.json` in the current folder.
 
 ### CLI (WAV files)
 
@@ -70,6 +70,7 @@ cargo test --workspace
 cargo build --release --workspace
 cargo audit
 cargo deny check
+cargo machete
 gitleaks detect --no-git --verbose
 ```
 

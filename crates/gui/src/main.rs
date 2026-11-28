@@ -50,7 +50,10 @@ impl eframe::App for App {
                 }
             });
             ui.separator();
-            let mut guard = self.preset.write().expect("preset lock");
+            let Ok(mut guard) = self.preset.write() else {
+                self.status = String::from("Preset lock poisoned; restart to reset.");
+                return;
+            };
             ui.add(egui::Slider::new(&mut guard.pitch, -12.0..=12.0).text("Pitch (semitones)"));
             ui.add(egui::Slider::new(&mut guard.formant, 0.5..=2.0).text("Formant"));
             ui.add(egui::Slider::new(&mut guard.distortion, 0.0..=1.0).text("Distortion"));
@@ -58,6 +61,21 @@ impl eframe::App for App {
             ui.add(egui::Slider::new(&mut guard.dry_mix, 0.0..=1.0).text("Dry mix"));
             ui.add(egui::Slider::new(&mut guard.output_gain, 0.0..=2.0).text("Output gain"));
             drop(guard);
+            ui.separator();
+            ui.horizontal(|ui| {
+                if ui.button("Save custom").clicked() {
+                    match save_custom(&self.preset) {
+                        Ok(()) => self.status = String::from("Saved custom.json."),
+                        Err(message) => self.status = format!("Save failed: {message}"),
+                    }
+                }
+                if ui.button("Load custom").clicked() {
+                    match load_custom(&self.preset) {
+                        Ok(()) => self.status = String::from("Loaded custom.json."),
+                        Err(message) => self.status = format!("Load failed: {message}"),
+                    }
+                }
+            });
             ui.separator();
             let label = if self.live { "Stop live" } else { "Start live" };
             if ui.button(label).clicked() {
@@ -81,6 +99,28 @@ impl eframe::App for App {
             ui.label(&self.status);
         });
     }
+}
+
+fn save_custom(shared: &Arc<RwLock<Preset>>) -> Result<(), String> {
+    let preset = shared
+        .read()
+        .map_err(|_| String::from("preset lock poisoned"))?
+        .clone();
+    voxforge_dsp::validate(&preset).map_err(|error| error.to_string())?;
+    let json = serde_json::to_string_pretty(&preset).map_err(|error| error.to_string())?;
+    std::fs::write("custom.json", json).map_err(|error| error.to_string())
+}
+
+fn load_custom(shared: &Arc<RwLock<Preset>>) -> Result<(), String> {
+    let text = std::fs::read_to_string("custom.json")
+        .map_err(|error| format!("read custom.json: {error}"))?;
+    let preset: Preset =
+        serde_json::from_str(&text).map_err(|error| format!("parse custom.json: {error}"))?;
+    voxforge_dsp::validate(&preset).map_err(|error| error.to_string())?;
+    *shared
+        .write()
+        .map_err(|_| String::from("preset lock poisoned"))? = preset;
+    Ok(())
 }
 
 fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<Vec<cpal::Stream>, String> {

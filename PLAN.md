@@ -127,15 +127,14 @@ a reason recorded here.
 | cargo audit | Vulnerabilities fail | Remove vulnerable dep | Pass 2026-11-28: exit 0; 4 unmaintained transitive warnings (ttf-parser, zbus_names, zvariant, zvariant_derive via egui) tracked |
 | cargo deny | Bad license or vuln fails | Fix `deny.toml` | Pass 2026-11-28 after two config fixes: 0.19 schema uses `[advisories] ignore` only (lint keys removed); allow list includes transitive BSL-1.0, OFL-1.1, Ubuntu-font-1.0 |
 
-Deferred gates (owner: Randy, blocking M3 cert until installed):
+Deferred gates (owner: Randy):
 
-- `cargo-machete` is not installed on this machine, so the dead-dependency
-  gate has not run. Install with `cargo install cargo-machete` before
-  claiming M1 done.
-- Codex Security workflow (`.github/workflows/codex-security.yml`) needs
-  the `CODEX_SECURITY_API_KEY` secret and a reviewed Action SHA from an
-  `openai/codex-security` release before it can run. See
-  [`GITHUB-SETUP.md`](./GITHUB-SETUP.md).
+- Codex Security workflow (`.github/workflows/codex-security.yml`) now
+  pins the reviewed SHA `02c70601a70dde2d1c9c9867d4ead298370890d1`
+  (action-v0.11.0). It still needs the `CODEX_SECURITY_API_KEY` secret
+  before real scans run. See [`GITHUB-SETUP.md`](./GITHUB-SETUP.md).
+- `cargo-machete` 0.10.1 installed 2026-11-28; `cargo machete` reports
+  no unused dependencies (exit 0).
 
 ## Open non-product questions
 

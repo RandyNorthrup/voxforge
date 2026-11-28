@@ -3683,6 +3683,7 @@ dependencies = [
  "cpal",
  "eframe",
  "egui",
+ "serde_json",
  "voxforge-dsp",
 ]
 

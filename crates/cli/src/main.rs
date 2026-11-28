@@ -106,3 +106,76 @@ fn process_file(
         .map_err(|error| format!("finalize output: {error}"))?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{load_preset, process_file, Cli};
+    use std::path::PathBuf;
+    use voxforge_dsp::Preset;
+
+    fn test_paths() -> (PathBuf, PathBuf) {
+        let dir = std::env::temp_dir();
+        let stamp = std::process::id();
+        (
+            dir.join(format!("voxforge-test-in-{stamp}.wav")),
+            dir.join(format!("voxforge-test-out-{stamp}.wav")),
+        )
+    }
+
+    fn write_sine(path: &PathBuf, frames: u32) {
+        let spec = hound::WavSpec {
+            channels: 1,
+            sample_rate: 48000,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut writer = hound::WavWriter::create(path, spec).expect("create test wav");
+        for index in 0..frames {
+            #[allow(clippy::cast_precision_loss)] // Test frame count is small.
+            let phase = std::f32::consts::TAU * 440.0 * index as f32 / 48000.0;
+            #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
+            let sample = (phase.sin() * 0.5 * f32::from(i16::MAX)) as i16;
+            writer.write_sample(sample).expect("write test sample");
+        }
+        writer.finalize().expect("finalize test wav");
+    }
+
+    #[test]
+    fn rejects_missing_preset() {
+        let cli = Cli {
+            preset: None,
+            preset_file: None,
+            input: None,
+            output: None,
+            list_presets: false,
+        };
+        let error = load_preset(&cli).expect_err("missing preset must fail");
+        assert!(error.contains("missing"));
+    }
+
+    #[test]
+    fn rejects_unknown_preset_name() {
+        let cli = Cli {
+            preset: Some(String::from("nope")),
+            preset_file: None,
+            input: None,
+            output: None,
+            list_presets: false,
+        };
+        let error = load_preset(&cli).expect_err("unknown preset must fail");
+        assert!(error.contains("unknown preset"));
+    }
+
+    #[test]
+    fn wav_round_trip_preserves_frame_count() {
+        let (input, output) = test_paths();
+        write_sine(&input, 4800);
+        let preset = Preset::alien();
+        process_file(&input, &output, &preset).expect("process test wav");
+        let reader = hound::WavReader::open(&output).expect("open test output");
+        assert_eq!(reader.duration(), 4800);
+        assert_eq!(reader.spec().sample_rate, 48000);
+        let _ = std::fs::remove_file(&input);
+        let _ = std::fs::remove_file(&output);
+    }
+}
