@@ -1,1 +1,1 @@
-{"bands": 12, "band_gain": 1.0, "carrier_gain": 1.0, "chorus": 0.4, "distortion": 0.4, "dry_mix": 0.25, "formant": 0.9, "name": "cowboy", "output_gain": 1.0, "pitch": -2.0}
+{"band_bias": -0.4, "bands": 12, "band_gain": 1.0, "carrier_gain": 1.0, "chorus": 0.4, "distortion": 0.4, "dry_mix": 0.25, "formant": 0.9, "name": "cowboy", "output_gain": 1.0, "pitch": -2.0, "waveform": "saw"}

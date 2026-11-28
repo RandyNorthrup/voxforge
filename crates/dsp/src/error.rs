@@ -50,6 +50,7 @@ pub fn validate(preset: &Preset) -> Result<(), DspError> {
         ("chorus", preset.chorus, 0.0..=1.0),
         ("dry_mix", preset.dry_mix, 0.0..=1.0),
         ("output_gain", preset.output_gain, 0.0..=2.0),
+        ("band_bias", preset.band_bias, -2.0..=2.0),
     ] {
         if !range.contains(&value) {
             return Err(DspError::InvalidField {

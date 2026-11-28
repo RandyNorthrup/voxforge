@@ -31,8 +31,11 @@ const MAX_DRIVE: f32 = 9.0;
 /// length. [`Vocoder::new`] panics only if `bands` is zero.
 #[derive(Debug)]
 pub struct Vocoder {
-    band_lowpass: Vec<f32>,
+    band_low: Vec<f32>,
+    band_high: Vec<f32>,
     band_env: Vec<f32>,
+    synth_low: Vec<f32>,
+    synth_high: Vec<f32>,
     phase: f32,
     formant_state: f32,
     chorus_buffer: Vec<f32>,
@@ -50,8 +53,11 @@ impl Vocoder {
     pub fn new(bands: usize) -> Self {
         assert_ne!(bands, 0, "bands must be at least 1");
         Self {
-            band_lowpass: vec![0.0; bands],
+            band_low: vec![0.0; bands],
+            band_high: vec![0.0; bands],
             band_env: vec![0.0; bands],
+            synth_low: vec![0.0; bands],
+            synth_high: vec![0.0; bands],
             phase: 0.0,
             formant_state: 0.0,
             chorus_buffer: vec![0.0; CHORUS_BUFFER_SAMPLES],
@@ -62,8 +68,11 @@ impl Vocoder {
 
     /// Zero all internal state (use when switching presets).
     pub fn reset(&mut self) {
-        self.band_lowpass.fill(0.0);
+        self.band_low.fill(0.0);
+        self.band_high.fill(0.0);
         self.band_env.fill(0.0);
+        self.synth_low.fill(0.0);
+        self.synth_high.fill(0.0);
         self.chorus_buffer.fill(0.0);
         self.phase = 0.0;
         self.formant_state = 0.0;
@@ -88,9 +97,12 @@ impl Vocoder {
         sample_rate: f32,
     ) {
         assert_eq!(input.len(), output.len(), "input/output length mismatch");
-        if self.band_lowpass.len() != preset.bands {
-            self.band_lowpass = vec![0.0; preset.bands];
+        if self.band_low.len() != preset.bands {
+            self.band_low = vec![0.0; preset.bands];
+            self.band_high = vec![0.0; preset.bands];
             self.band_env = vec![0.0; preset.bands];
+            self.synth_low = vec![0.0; preset.bands];
+            self.synth_high = vec![0.0; preset.bands];
         }
         for (input_sample, output_sample) in input.iter().zip(output.iter_mut()) {
             let clean = if input_sample.is_finite() {
@@ -103,9 +115,9 @@ impl Vocoder {
     }
 
     fn process_sample(&mut self, sample: f32, preset: &Preset, sample_rate: f32) -> f32 {
-        let band_sum = self.update_bands(sample, preset, sample_rate);
+        self.update_bands(sample, sample_rate);
         let carrier = self.next_carrier(preset, sample_rate);
-        let vocoded = carrier * (band_sum * preset.band_gain) * preset.carrier_gain;
+        let vocoded = self.synthesize(carrier, preset, sample_rate);
         let shaped = self.apply_formant(vocoded, preset, sample_rate);
         let driven = Self::apply_distortion(shaped, preset.distortion);
         let chorused = self.apply_chorus(driven, preset.chorus, sample_rate);
@@ -114,28 +126,53 @@ impl Vocoder {
     }
 
     #[allow(clippy::cast_precision_loss)] // Band index is under 25, exact in f32.
-    fn update_bands(&mut self, sample: f32, preset: &Preset, sample_rate: f32) -> f32 {
-        let mut sum = 0.0;
-        for (index, (state, envelope)) in self
-            .band_lowpass
+    fn update_bands(&mut self, sample: f32, sample_rate: f32) {
+        for (index, (low, (high, envelope))) in self
+            .band_low
             .iter_mut()
-            .zip(self.band_env.iter_mut())
+            .zip(self.band_high.iter_mut().zip(self.band_env.iter_mut()))
             .enumerate()
         {
-            let cutoff_steps = index as f32 * BAND_OCTAVE_STEP;
-            let cutoff = BASE_CUTOFF_HZ * 2.0f32.powf(cutoff_steps);
-            let step = TAU * cutoff / sample_rate;
-            let alpha = (1.0 - (-step).exp()).clamp(0.0, 1.0);
-            *state += alpha * (sample - *state);
-            let level = state.abs();
-            *envelope += ENVELOPE_COEFF * (level - *envelope);
-            sum += *envelope;
+            let low_cutoff =
+                BASE_CUTOFF_HZ * 2.0f32.powf(index as f32 * BAND_OCTAVE_STEP - BAND_OCTAVE_STEP);
+            let high_cutoff =
+                BASE_CUTOFF_HZ * 2.0f32.powf(index as f32 * BAND_OCTAVE_STEP + BAND_OCTAVE_STEP);
+            *low += Self::alpha(low_cutoff, sample_rate) * (sample - *low);
+            *high += Self::alpha(high_cutoff, sample_rate) * (sample - *high);
+            let band = (*high - *low).abs();
+            *envelope += ENVELOPE_COEFF * (band - *envelope);
         }
-        if preset.bands == 0 {
-            0.0
-        } else {
-            sum / preset.bands as f32
+    }
+
+    fn alpha(cutoff: f32, sample_rate: f32) -> f32 {
+        let step = TAU * cutoff / sample_rate;
+        (1.0 - (-step).exp()).clamp(0.0, 1.0)
+    }
+
+    #[allow(clippy::cast_precision_loss)] // Band index is under 25, exact in f32.
+    fn synthesize(&mut self, carrier: f32, preset: &Preset, sample_rate: f32) -> f32 {
+        let bands = self.band_env.len();
+        if bands == 0 {
+            return 0.0;
         }
+        let mut sum = 0.0;
+        for (index, (low, (high, envelope))) in self
+            .synth_low
+            .iter_mut()
+            .zip(self.synth_high.iter_mut().zip(self.band_env.iter()))
+            .enumerate()
+        {
+            let low_cutoff =
+                BASE_CUTOFF_HZ * 2.0f32.powf(index as f32 * BAND_OCTAVE_STEP - BAND_OCTAVE_STEP);
+            let high_cutoff =
+                BASE_CUTOFF_HZ * 2.0f32.powf(index as f32 * BAND_OCTAVE_STEP + BAND_OCTAVE_STEP);
+            *low += Self::alpha(low_cutoff, sample_rate) * (carrier - *low);
+            *high += Self::alpha(high_cutoff, sample_rate) * (carrier - *high);
+            let denom = (bands - 1).max(1) as f32;
+            let weight = 2.0f32.powf(preset.band_bias * (index as f32 / denom - 0.5));
+            sum += (*high - *low) * envelope * weight;
+        }
+        sum * preset.band_gain * preset.carrier_gain
     }
 
     fn next_carrier(&mut self, preset: &Preset, sample_rate: f32) -> f32 {
@@ -144,8 +181,13 @@ impl Vocoder {
         if self.phase >= TAU {
             self.phase -= TAU;
         }
-        let saw = (self.phase / TAU) * 2.0 - 1.0;
-        saw.clamp(-1.0, 1.0)
+        let phase = self.phase / TAU;
+        let saw = phase * 2.0 - 1.0;
+        match preset.waveform {
+            crate::preset::Waveform::Square => saw.signum(),
+            crate::preset::Waveform::Triangle => saw.abs() * 2.0 - 1.0,
+            crate::preset::Waveform::Saw => saw.clamp(-1.0, 1.0),
+        }
     }
 
     fn apply_formant(&mut self, sample: f32, preset: &Preset, sample_rate: f32) -> f32 {
@@ -288,6 +330,40 @@ mod tests {
                 .sqrt()
         };
         assert!(rms(&dark_out) < rms(&bright_out));
+    }
+
+    #[test]
+    fn square_carrier_has_stronger_third_harmonic_than_triangle() {
+        // Same neutral settings, only the waveform differs. A square
+        // carrier's 3rd harmonic (330 Hz) must dominate the triangle's.
+        let input = sine_block(2048, CARRIER_HZ, 48000.0);
+        let goertzel = |samples: &[f32], hz: f32| {
+            let omega = std::f32::consts::TAU * hz / 48000.0;
+            let (mut re, mut im) = (0.0, 0.0);
+            for (index, sample) in samples.iter().enumerate() {
+                #[allow(clippy::cast_precision_loss)] // Test length is small.
+                let phase = omega * index as f32;
+                re += sample * phase.cos();
+                im += sample * phase.sin();
+            }
+            (re * re + im * im).sqrt()
+        };
+        let run = |waveform| {
+            let mut vocoder = Vocoder::new(Preset::neutral().bands);
+            let preset = Preset {
+                waveform,
+                ..Preset::neutral()
+            };
+            let mut output = vec![0.0; input.len()];
+            vocoder.process_block(&input, &mut output, &preset, 48000.0);
+            goertzel(&output[1024..], 330.0)
+        };
+        let square = run(crate::preset::Waveform::Square);
+        let triangle = run(crate::preset::Waveform::Triangle);
+        assert!(
+            square > triangle,
+            "square 3rd harmonic ({square}) should beat triangle ({triangle})"
+        );
     }
 
     #[test]

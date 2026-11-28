@@ -1,1 +1,1 @@
-{"bands": 12, "band_gain": 1.0, "carrier_gain": 1.0, "chorus": 0.0, "distortion": 0.8, "dry_mix": 0.3, "formant": 0.6, "name": "monster", "output_gain": 1.0, "pitch": -7.0}
+{"band_bias": -1.2, "bands": 12, "band_gain": 1.0, "carrier_gain": 1.0, "chorus": 0.0, "distortion": 0.8, "dry_mix": 0.3, "formant": 0.6, "name": "monster", "output_gain": 1.0, "pitch": -7.0, "waveform": "saw"}

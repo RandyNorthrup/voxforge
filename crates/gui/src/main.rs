@@ -130,8 +130,13 @@ impl eframe::App for App {
                 )
                 .fit_to_exact_size(egui::vec2(440.0, 220.0)),
             );
-            ui.heading("Pick a voice");
-            ui.label("One tap, instant robot voice. Drag a dial to tune it.");
+            ui.add(egui::Label::new(
+                egui::RichText::new("VOXFORGE")
+                    .size(30.0)
+                    .strong()
+                    .color(ACCENT),
+            ));
+            ui.label("Pick a voice — one tap, instant robot voice. Drag a dial to tune it.");
             preset_row(self, ui);
             ui.separator();
             knob_row(self, ui);
@@ -142,22 +147,28 @@ impl eframe::App for App {
 }
 
 fn preset_row(app: &mut App, ui: &mut egui::Ui) {
-    ui.horizontal_wrapped(|ui| {
-        for preset in Preset::all() {
-            let name = preset.name.clone();
-            let current = app.preset.read().map_or_default(|guard| guard.name.clone());
-            let selected = current == name;
-            let button = egui::Button::new(name.clone())
-                .selected(selected)
-                .min_size(egui::vec2(108.0, 44.0));
-            if ui.add(button).clicked() {
-                if let Ok(mut guard) = app.preset.write() {
-                    *guard = Preset::by_name(&name).unwrap_or_else(Preset::robot);
+    egui::Grid::new("presets")
+        .num_columns(4)
+        .spacing([6.0, 6.0])
+        .show(ui, |ui| {
+            for (index, preset) in Preset::all().into_iter().enumerate() {
+                let name = preset.name.clone();
+                let current = app.preset.read().map_or_default(|guard| guard.name.clone());
+                let selected = current == name;
+                let button = egui::Button::new(name.clone())
+                    .selected(selected)
+                    .min_size(egui::vec2(104.0, 42.0));
+                if ui.add(button).clicked() {
+                    if let Ok(mut guard) = app.preset.write() {
+                        *guard = Preset::by_name(&name).unwrap_or_else(Preset::robot);
+                    }
+                    app.status = format!("Preset: {name}");
                 }
-                app.status = format!("Preset: {name}");
+                if (index + 1) % 4 == 0 {
+                    ui.end_row();
+                }
             }
-        }
-    });
+        });
 }
 
 fn knob_row(app: &mut App, ui: &mut egui::Ui) {
@@ -165,56 +176,60 @@ fn knob_row(app: &mut App, ui: &mut egui::Ui) {
         app.status = String::from("Preset lock poisoned; restart to reset.");
         return;
     };
-    ui.horizontal_wrapped(|ui| {
-        ui.add(Knob {
-            value: &mut guard.pitch,
-            min: -12.0,
-            max: 12.0,
-            label: "Pitch",
+    egui::Grid::new("knobs")
+        .num_columns(4)
+        .spacing([4.0, 4.0])
+        .show(ui, |ui| {
+            ui.add(Knob {
+                value: &mut guard.pitch,
+                min: -12.0,
+                max: 12.0,
+                label: "Pitch",
+            });
+            ui.add(Knob {
+                value: &mut guard.formant,
+                min: 0.5,
+                max: 2.0,
+                label: "Formant",
+            });
+            ui.add(Knob {
+                value: &mut guard.distortion,
+                min: 0.0,
+                max: 1.0,
+                label: "Distortion",
+            });
+            ui.add(Knob {
+                value: &mut guard.chorus,
+                min: 0.0,
+                max: 1.0,
+                label: "Chorus",
+            });
+            ui.end_row();
+            ui.add(Knob {
+                value: &mut guard.dry_mix,
+                min: 0.0,
+                max: 1.0,
+                label: "Dry mix",
+            });
+            ui.add(Knob {
+                value: &mut guard.output_gain,
+                min: 0.0,
+                max: 2.0,
+                label: "Output",
+            });
+            ui.add(Knob {
+                value: &mut guard.band_gain,
+                min: 0.0,
+                max: 2.0,
+                label: "Band gain",
+            });
+            ui.add(Knob {
+                value: &mut guard.carrier_gain,
+                min: 0.0,
+                max: 2.0,
+                label: "Carrier",
+            });
         });
-        ui.add(Knob {
-            value: &mut guard.formant,
-            min: 0.5,
-            max: 2.0,
-            label: "Formant",
-        });
-        ui.add(Knob {
-            value: &mut guard.distortion,
-            min: 0.0,
-            max: 1.0,
-            label: "Distortion",
-        });
-        ui.add(Knob {
-            value: &mut guard.chorus,
-            min: 0.0,
-            max: 1.0,
-            label: "Chorus",
-        });
-        ui.add(Knob {
-            value: &mut guard.dry_mix,
-            min: 0.0,
-            max: 1.0,
-            label: "Dry mix",
-        });
-        ui.add(Knob {
-            value: &mut guard.output_gain,
-            min: 0.0,
-            max: 2.0,
-            label: "Output",
-        });
-        ui.add(Knob {
-            value: &mut guard.band_gain,
-            min: 0.0,
-            max: 2.0,
-            label: "Band gain",
-        });
-        ui.add(Knob {
-            value: &mut guard.carrier_gain,
-            min: 0.0,
-            max: 2.0,
-            label: "Carrier",
-        });
-    });
 }
 
 fn io_row(app: &mut App, ui: &mut egui::Ui) {
