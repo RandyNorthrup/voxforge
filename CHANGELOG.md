@@ -6,6 +6,13 @@ All notable changes to VoxForge are tracked here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- GUI redesigned as a dark studio interface: banner art, one-tap preset
+  buttons, eight draggable dials, input level meter, live indicator, and
+  big Start live button. GUI binary is now Windows GUI subsystem — no
+  console window appears when it runs.
+
 ### Added
 
 - GUI Save custom / Load custom buttons persisting slider settings to

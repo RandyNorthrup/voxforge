@@ -1,11 +1,22 @@
+#![windows_subsystem = "windows"]
+
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, RwLock};
 use voxforge_dsp::{Preset, Vocoder};
+
+const ACCENT: egui::Color32 = egui::Color32::from_rgb(34, 211, 238);
+const ACCENT2: egui::Color32 = egui::Color32::from_rgb(167, 139, 250);
+const LIVE: egui::Color32 = egui::Color32::from_rgb(74, 222, 128);
+const KNOB_SIZE: f32 = 64.0;
+const KNOB_RADIUS: f32 = 26.0;
 
 struct App {
     preset: Arc<RwLock<Preset>>,
     live: bool,
     status: String,
+    level: Arc<AtomicU32>,
+    display_level: f32,
     #[allow(dead_code)] // Held open to keep audio streams alive.
     streams: Vec<cpal::Stream>,
 }
@@ -15,7 +26,9 @@ impl App {
         Self {
             preset: Arc::new(RwLock::new(Preset::robot())),
             live: false,
-            status: String::from("Ready. Pick a preset, then press Start live."),
+            status: String::from("Ready. Pick a voice, then press Start live."),
+            level: Arc::new(AtomicU32::new(0.0_f32.to_bits())),
+            display_level: 0.0,
             streams: Vec::new(),
         }
     }
@@ -27,82 +40,223 @@ impl Default for App {
     }
 }
 
+// One draggable knob. Drag up/down to change the value.
+struct Knob<'a> {
+    value: &'a mut f32,
+    min: f32,
+    max: f32,
+    label: &'static str,
+}
+
+impl egui::Widget for Knob<'_> {
+    fn ui(self, ui: &mut egui::Ui) -> egui::Response {
+        let size = egui::Vec2::splat(KNOB_SIZE + 20.0);
+        let mut response = ui.allocate_response(size, egui::Sense::drag());
+        let rect = response.rect;
+        if response.dragged() {
+            let delta = response.drag_delta().y * (self.max - self.min) / 150.0;
+            *self.value = (*self.value - delta).clamp(self.min, self.max);
+            response.mark_changed();
+        }
+        let fraction = (*self.value - self.min) / (self.max - self.min);
+        let center = rect.center() + egui::Vec2::new(0.0, -10.0);
+        let painter = ui.painter().clone();
+        painter.circle_filled(
+            center,
+            KNOB_RADIUS + 4.0,
+            egui::Color32::from_rgba_unmultiplied(15, 23, 42, 200),
+        );
+        painter.circle_stroke(center, KNOB_RADIUS, egui::Stroke::new(3.0, ACCENT));
+        let angle = std::f32::consts::TAU * 0.75 * fraction - std::f32::consts::TAU * 0.375;
+        let needle = center
+            + egui::Vec2::new(
+                angle.sin() * KNOB_RADIUS * 0.7,
+                -angle.cos() * KNOB_RADIUS * 0.7,
+            );
+        painter.line_segment(
+            [center, needle],
+            egui::Stroke::new(4.0, egui::Color32::WHITE),
+        );
+        painter.circle_filled(center, KNOB_RADIUS * 0.25, ACCENT2);
+        let text_y = center.y + KNOB_RADIUS + 10.0;
+        painter.text(
+            egui::Pos2::new(rect.center().x, text_y),
+            egui::Align2::CENTER_TOP,
+            format!("{} {:.1}", self.label, *self.value),
+            egui::FontId::proportional(12.0),
+            egui::Color32::LIGHT_GRAY,
+        );
+        response
+    }
+}
+
+fn studio_style() -> egui::Style {
+    let mut style = egui::Theme::Dark.default_style();
+    style.visuals.selection.bg_fill = ACCENT;
+    style.visuals.selection.stroke = egui::Stroke::new(1.0, ACCENT);
+    style.spacing.button_padding = egui::vec2(10.0, 8.0);
+    style
+}
+
+fn toggle_live(app: &mut App) {
+    if app.live {
+        app.streams.clear();
+        app.live = false;
+        app.status = String::from("Live stopped.");
+    } else {
+        match start_live(&app.preset, &app.level) {
+            Ok((streams, description)) => {
+                app.streams = streams;
+                app.live = true;
+                app.status = format!("Live running ({description}). Speak into the mic.");
+            }
+            Err(message) => {
+                app.status = format!("Could not start live: {message}");
+            }
+        }
+    }
+}
+
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        egui::CentralPanel::default().show(ui, |ui| {
-            ui.heading("VoxForge 0.1.0 beta");
-            ui.label("Pick a preset, tune it, hear it live.");
-            ui.horizontal_wrapped(|ui| {
-                for preset in Preset::all() {
-                    let name = preset.name.clone();
-                    let current = self
-                        .preset
-                        .read()
-                        .map_or_default(|guard| guard.name.clone());
-                    let selected = current == name;
-                    if ui.selectable_label(selected, name.clone()).clicked() {
-                        if let Ok(mut guard) = self.preset.write() {
-                            *guard = Preset::by_name(&name).unwrap_or_else(Preset::robot);
-                        }
-                        self.status = format!("Preset: {name}");
-                    }
-                }
-            });
+        ui.set_style(studio_style());
+        let current = f32::from_bits(self.level.load(Ordering::Relaxed));
+        self.display_level = current.max(self.display_level * 0.92);
+        ui.vertical_centered(|ui| {
+            ui.add(
+                egui::Image::from_bytes(
+                    "bytes://social-preview.png",
+                    include_bytes!("../../../assets/social-preview.png") as &[u8],
+                )
+                .fit_to_exact_size(egui::vec2(440.0, 220.0)),
+            );
+            ui.heading("Pick a voice");
+            ui.label("One tap, instant robot voice. Drag a dial to tune it.");
+            preset_row(self, ui);
             ui.separator();
-            let Ok(mut guard) = self.preset.write() else {
-                self.status = String::from("Preset lock poisoned; restart to reset.");
-                return;
-            };
-            ui.add(egui::Slider::new(&mut guard.pitch, -12.0..=12.0).text("Pitch (semitones)"));
-            ui.add(egui::Slider::new(&mut guard.formant, 0.5..=2.0).text("Formant"));
-            ui.add(egui::Slider::new(&mut guard.distortion, 0.0..=1.0).text("Distortion"));
-            ui.add(egui::Slider::new(&mut guard.chorus, 0.0..=1.0).text("Chorus"));
-            ui.add(egui::Slider::new(&mut guard.dry_mix, 0.0..=1.0).text("Dry mix"));
-            ui.add(egui::Slider::new(&mut guard.output_gain, 0.0..=2.0).text("Output gain"));
-            ui.add(egui::Slider::new(&mut guard.bands, 2..=24).text("Bands"));
-            ui.add(egui::Slider::new(&mut guard.band_gain, 0.0..=2.0).text("Band gain"));
-            ui.add(egui::Slider::new(&mut guard.carrier_gain, 0.0..=2.0).text("Carrier gain"));
-            drop(guard);
+            knob_row(self, ui);
             ui.separator();
-            ui.label("Save writes custom.json in the app folder.");
-            ui.horizontal(|ui| {
-                if ui.button("Save custom").clicked() {
-                    match save_custom(&self.preset) {
-                        Ok(()) => self.status = String::from("Saved custom.json."),
-                        Err(message) => self.status = format!("Save failed: {message}"),
-                    }
-                }
-                if ui.button("Load custom").clicked() {
-                    match load_custom(&self.preset) {
-                        Ok(()) => self.status = String::from("Loaded custom.json."),
-                        Err(message) => self.status = format!("Load failed: {message}"),
-                    }
-                }
-            });
-            ui.separator();
-            let label = if self.live { "Stop live" } else { "Start live" };
-            if ui.button(label).clicked() {
-                if self.live {
-                    self.streams.clear();
-                    self.live = false;
-                    self.status = String::from("Live stopped.");
-                } else {
-                    match start_live(&self.preset) {
-                        Ok((streams, description)) => {
-                            self.streams = streams;
-                            self.live = true;
-                            self.status =
-                                format!("Live running ({description}). Speak into the mic.");
-                        }
-                        Err(message) => {
-                            self.status = format!("Could not start live: {message}");
-                        }
-                    }
-                }
-            }
-            ui.label(&self.status);
+            io_row(self, ui);
         });
     }
+}
+
+fn preset_row(app: &mut App, ui: &mut egui::Ui) {
+    ui.horizontal_wrapped(|ui| {
+        for preset in Preset::all() {
+            let name = preset.name.clone();
+            let current = app.preset.read().map_or_default(|guard| guard.name.clone());
+            let selected = current == name;
+            let button = egui::Button::new(name.clone())
+                .selected(selected)
+                .min_size(egui::vec2(108.0, 44.0));
+            if ui.add(button).clicked() {
+                if let Ok(mut guard) = app.preset.write() {
+                    *guard = Preset::by_name(&name).unwrap_or_else(Preset::robot);
+                }
+                app.status = format!("Preset: {name}");
+            }
+        }
+    });
+}
+
+fn knob_row(app: &mut App, ui: &mut egui::Ui) {
+    let Ok(mut guard) = app.preset.write() else {
+        app.status = String::from("Preset lock poisoned; restart to reset.");
+        return;
+    };
+    ui.horizontal_wrapped(|ui| {
+        ui.add(Knob {
+            value: &mut guard.pitch,
+            min: -12.0,
+            max: 12.0,
+            label: "Pitch",
+        });
+        ui.add(Knob {
+            value: &mut guard.formant,
+            min: 0.5,
+            max: 2.0,
+            label: "Formant",
+        });
+        ui.add(Knob {
+            value: &mut guard.distortion,
+            min: 0.0,
+            max: 1.0,
+            label: "Distortion",
+        });
+        ui.add(Knob {
+            value: &mut guard.chorus,
+            min: 0.0,
+            max: 1.0,
+            label: "Chorus",
+        });
+        ui.add(Knob {
+            value: &mut guard.dry_mix,
+            min: 0.0,
+            max: 1.0,
+            label: "Dry mix",
+        });
+        ui.add(Knob {
+            value: &mut guard.output_gain,
+            min: 0.0,
+            max: 2.0,
+            label: "Output",
+        });
+        ui.add(Knob {
+            value: &mut guard.band_gain,
+            min: 0.0,
+            max: 2.0,
+            label: "Band gain",
+        });
+        ui.add(Knob {
+            value: &mut guard.carrier_gain,
+            min: 0.0,
+            max: 2.0,
+            label: "Carrier",
+        });
+    });
+}
+
+fn io_row(app: &mut App, ui: &mut egui::Ui) {
+    ui.label("Save writes custom.json in the app folder.");
+    ui.horizontal(|ui| {
+        if ui.button("Save custom").clicked() {
+            match save_custom(&app.preset) {
+                Ok(()) => app.status = String::from("Saved custom.json."),
+                Err(message) => app.status = format!("Save failed: {message}"),
+            }
+        }
+        if ui.button("Load custom").clicked() {
+            match load_custom(&app.preset) {
+                Ok(()) => app.status = String::from("Loaded custom.json."),
+                Err(message) => app.status = format!("Load failed: {message}"),
+            }
+        }
+    });
+    let meter_response = ui.allocate_response(egui::vec2(300.0, 18.0), egui::Sense::hover());
+    let meter_rect = meter_response.rect;
+    let painter = ui.painter().clone();
+    painter.rect_filled(
+        meter_rect,
+        4.0,
+        egui::Color32::from_rgba_unmultiplied(15, 23, 42, 200),
+    );
+    let fill = meter_rect.width() * app.display_level.clamp(0.0, 1.0);
+    painter.rect_filled(
+        egui::Rect::from_min_size(meter_rect.min, egui::vec2(fill, meter_rect.height())),
+        4.0,
+        if app.live { LIVE } else { ACCENT },
+    );
+    ui.label("Input");
+    let label = if app.live { "Stop live" } else { "Start live" };
+    let button = egui::Button::new(label).min_size(egui::vec2(220.0, 52.0));
+    if ui.add(button).clicked() {
+        toggle_live(app);
+    }
+    if app.live {
+        ui.colored_label(LIVE, "\u{25CF} LIVE");
+    }
+    ui.label(&app.status);
 }
 
 fn save_custom(shared: &Arc<RwLock<Preset>>) -> Result<(), String> {
@@ -127,7 +281,10 @@ fn load_custom(shared: &Arc<RwLock<Preset>>) -> Result<(), String> {
     Ok(())
 }
 
-fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<(Vec<cpal::Stream>, String), String> {
+fn start_live(
+    shared: &Arc<RwLock<Preset>>,
+    level: &Arc<AtomicU32>,
+) -> Result<(Vec<cpal::Stream>, String), String> {
     let host = cpal::default_host();
     let input = host
         .default_input_device()
@@ -151,6 +308,7 @@ fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<(Vec<cpal::Stream>, String
     let mut vocoder = Vocoder::new(bands.max(2));
     let mut pending: Vec<f32> = Vec::new();
     let shared_output = shared.clone();
+    let level_input = level.clone();
     let error_handler = |error| eprintln!("stream error: {error}");
     let (sender, receiver) = std::sync::mpsc::channel::<Vec<f32>>();
     let input_stream = input
@@ -161,6 +319,10 @@ fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<(Vec<cpal::Stream>, String
                     .chunks_exact(input_channels)
                     .map(|chunk| chunk[0])
                     .collect();
+                let peak = mono
+                    .iter()
+                    .fold(0.0_f32, |acc, &sample| acc.max(sample.abs()));
+                level_input.store(peak.to_bits(), Ordering::Relaxed);
                 let _ = sender.send(mono);
             },
             error_handler,
@@ -217,7 +379,7 @@ fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<(Vec<cpal::Stream>, String
 
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([480.0, 620.0]),
+        viewport: egui::ViewportBuilder::default().with_inner_size([540.0, 840.0]),
         ..Default::default()
     };
     eframe::run_native(
