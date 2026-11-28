@@ -15,7 +15,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # stable
         with:
           toolchain: stable
-      - run: cargo build --release --workspace
+      - run: cargo build --release --locked --workspace
       - name: Package release zip
         shell: pwsh
         run: |

@@ -38,8 +38,7 @@ impl eframe::App for App {
                     let current = self
                         .preset
                         .read()
-                        .map(|guard| guard.name.clone())
-                        .unwrap_or_default();
+                        .map_or_default(|guard| guard.name.clone());
                     let selected = current == name;
                     if ui.selectable_label(selected, name.clone()).clicked() {
                         if let Ok(mut guard) = self.preset.write() {
