@@ -59,8 +59,12 @@ impl eframe::App for App {
             ui.add(egui::Slider::new(&mut guard.chorus, 0.0..=1.0).text("Chorus"));
             ui.add(egui::Slider::new(&mut guard.dry_mix, 0.0..=1.0).text("Dry mix"));
             ui.add(egui::Slider::new(&mut guard.output_gain, 0.0..=2.0).text("Output gain"));
+            ui.add(egui::Slider::new(&mut guard.bands, 2..=24).text("Bands"));
+            ui.add(egui::Slider::new(&mut guard.band_gain, 0.0..=2.0).text("Band gain"));
+            ui.add(egui::Slider::new(&mut guard.carrier_gain, 0.0..=2.0).text("Carrier gain"));
             drop(guard);
             ui.separator();
+            ui.label("Save writes custom.json in the app folder.");
             ui.horizontal(|ui| {
                 if ui.button("Save custom").clicked() {
                     match save_custom(&self.preset) {
@@ -136,10 +140,13 @@ fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<Vec<cpal::Stream>, String>
     let output_config = output
         .default_output_config()
         .map_err(|error| format!("output config: {error}"))?;
+    let input_channels = usize::from(input_config.channels());
     let output_channels = usize::from(output_config.channels());
     #[allow(clippy::cast_precision_loss)] // Audio rates are exact in f32.
     let sample_rate = output_config.sample_rate() as f32;
-    let mut vocoder = Vocoder::new(12);
+    let bands = shared.read().map_or(12, |guard| guard.bands);
+    let mut vocoder = Vocoder::new(bands.max(2));
+    let mut pending: Vec<f32> = Vec::new();
     let shared_output = shared.clone();
     let error_handler = |error| eprintln!("stream error: {error}");
     let (sender, receiver) = std::sync::mpsc::channel::<Vec<f32>>();
@@ -148,7 +155,7 @@ fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<Vec<cpal::Stream>, String>
             cpal::StreamConfig::from(input_config),
             move |data: &[f32], _: &cpal::InputCallbackInfo| {
                 let mono: Vec<f32> = data
-                    .chunks_exact(output_channels)
+                    .chunks_exact(input_channels)
                     .map(|chunk| chunk[0])
                     .collect();
                 let _ = sender.send(mono);
@@ -161,22 +168,31 @@ fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<Vec<cpal::Stream>, String>
         .build_output_stream(
             cpal::StreamConfig::from(output_config),
             move |data: &mut [f32], _: &cpal::OutputCallbackInfo| {
-                let mut mono = Vec::new();
                 while let Ok(chunk) = receiver.try_recv() {
-                    mono.extend_from_slice(&chunk);
+                    pending.extend_from_slice(&chunk);
                 }
                 let preset_clone = shared_output.read().ok().map(|guard| (*guard).clone());
                 let preset_owned = preset_clone.unwrap_or_else(Preset::robot);
+                let frames = data.len() / output_channels.max(1);
+                let usable = pending.len().min(frames);
+                let mut processed = vec![0.0; usable];
+                if usable > 0 {
+                    vocoder.process_block(
+                        &pending[..usable],
+                        &mut processed,
+                        &preset_owned,
+                        sample_rate,
+                    );
+                    pending.drain(..usable);
+                }
                 for (offset, chunk) in data.chunks_exact_mut(output_channels).enumerate() {
-                    let input = if offset < mono.len() && mono[offset].is_finite() {
-                        mono[offset]
+                    let value = if offset < processed.len() {
+                        processed[offset]
                     } else {
                         0.0
                     };
-                    let mut single = [0.0];
-                    vocoder.process_block(&[input], &mut single, &preset_owned, sample_rate);
                     for channel_sample in chunk.iter_mut() {
-                        *channel_sample = single[0];
+                        *channel_sample = value;
                     }
                 }
             },
@@ -194,7 +210,10 @@ fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<Vec<cpal::Stream>, String>
 }
 
 fn main() -> eframe::Result<()> {
-    let options = eframe::NativeOptions::default();
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default().with_inner_size([480.0, 620.0]),
+        ..Default::default()
+    };
     eframe::run_native(
         "VoxForge 0.1.0 beta",
         options,

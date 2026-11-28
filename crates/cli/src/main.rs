@@ -57,6 +57,11 @@ fn main() {
 }
 
 fn load_preset(cli: &Cli) -> Result<Preset, String> {
+    if cli.preset.is_some() && cli.preset_file.is_some() {
+        return Err(String::from(
+            "--preset and --preset-file cannot be combined",
+        ));
+    }
     if let Some(path) = &cli.preset_file {
         let text = std::fs::read_to_string(path)
             .map_err(|error| format!("read preset {}: {error}", path.display()))?;
@@ -80,6 +85,12 @@ fn process_file(
     let mut reader = hound::WavReader::open(input_path)
         .map_err(|error| format!("open input {}: {error}", input_path.display()))?;
     let spec = reader.spec();
+    let channels = usize::from(spec.channels);
+    if channels == 0 || channels > 2 {
+        return Err(format!(
+            "unsupported channel count {channels} (mono or stereo only)"
+        ));
+    }
     let samples: Vec<f32> = reader
         .samples::<i16>()
         .map(|sample| sample.map(|value| f32::from(value) / f32::from(i16::MAX)))
@@ -87,9 +98,30 @@ fn process_file(
         .map_err(|error| format!("read samples: {error}"))?;
     #[allow(clippy::cast_precision_loss)] // Sample rates are well under 2^24, exact in f32.
     let sample_rate = spec.sample_rate as f32;
-    let mut vocoder = Vocoder::new(preset.bands);
     let mut output = vec![0.0; samples.len()];
-    vocoder.process_block(&samples, &mut output, preset, sample_rate);
+    if channels == 1 {
+        let mut vocoder = Vocoder::new(preset.bands);
+        vocoder.process_block(&samples, &mut output, preset, sample_rate);
+    } else {
+        // Stereo: process each channel with its own state, then re-interleave.
+        let frames = samples.len() / 2;
+        let mut left = vec![0.0; frames];
+        let mut right = vec![0.0; frames];
+        let mut left_out = vec![0.0; frames];
+        let mut right_out = vec![0.0; frames];
+        for index in 0..frames {
+            left[index] = samples[index * 2];
+            right[index] = samples[index * 2 + 1];
+        }
+        let mut left_vocoder = Vocoder::new(preset.bands);
+        let mut right_vocoder = Vocoder::new(preset.bands);
+        left_vocoder.process_block(&left, &mut left_out, preset, sample_rate);
+        right_vocoder.process_block(&right, &mut right_out, preset, sample_rate);
+        for index in 0..frames {
+            output[index * 2] = left_out[index];
+            output[index * 2 + 1] = right_out[index];
+        }
+    }
     let mut writer = hound::WavWriter::create(output_path, spec)
         .map_err(|error| format!("create output: {error}"))?;
     for sample in output {
@@ -164,6 +196,19 @@ mod tests {
         };
         let error = load_preset(&cli).expect_err("unknown preset must fail");
         assert!(error.contains("unknown preset"));
+    }
+
+    #[test]
+    fn rejects_combined_preset_flags() {
+        let cli = Cli {
+            preset: Some(String::from("robot")),
+            preset_file: Some(PathBuf::from("presets/robot.json")),
+            input: None,
+            output: None,
+            list_presets: false,
+        };
+        let error = load_preset(&cli).expect_err("combined flags must fail");
+        assert!(error.contains("cannot be combined"));
     }
 
     #[test]

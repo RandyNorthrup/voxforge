@@ -1,3 +1,5 @@
+use std::f32::consts::TAU;
+
 use crate::preset::Preset;
 
 /// Carrier fundamental before pitch shift.
@@ -20,7 +22,6 @@ const CHORUS_DEPTH_SAMPLES: f32 = 96.0;
 const CHORUS_BUFFER_SAMPLES: usize = 1024;
 /// Soft-clip drive added when distortion is 1.0.
 const MAX_DRIVE: f32 = 9.0;
-use std::f32::consts::TAU;
 
 /// Stateful channel vocoder. One instance per audio stream.
 ///
@@ -88,15 +89,12 @@ impl Vocoder {
             self.band_lowpass = vec![0.0; preset.bands];
             self.band_env = vec![0.0; preset.bands];
         }
-        for (index, (input_sample, output_sample)) in
-            input.iter().zip(output.iter_mut()).enumerate()
-        {
+        for (input_sample, output_sample) in input.iter().zip(output.iter_mut()) {
             let clean = if input_sample.is_finite() {
                 input_sample.clamp(-1.0, 1.0)
             } else {
                 0.0
             };
-            let _ = index;
             *output_sample = self.process_sample(clean, preset, sample_rate);
         }
     }
