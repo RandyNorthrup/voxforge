@@ -1,0 +1,19 @@
+[package]
+name = "voxforge-gui"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "VoxForge GUI: live voice effects"
+
+[[bin]]
+name = "voxforge-gui"
+path = "src/main.rs"
+
+[dependencies]
+cpal = "0.18.2"
+eframe = "0.37.0"
+egui = "0.37.0"
+voxforge-dsp = { path = "../dsp" }
+
+[lints]
+workspace = true

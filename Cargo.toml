@@ -1,0 +1,6 @@
+[workspace]
+members = ["crates/dsp", "crates/cli", "crates/gui"]
+resolver = "2"
+
+[workspace.lints.clippy]
+pedantic = { level = "deny", priority = 10 }

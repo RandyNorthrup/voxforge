@@ -1,0 +1,6 @@
+/target
+.env
+*.pyc
+__pycache__/
+.venv/
+dist/

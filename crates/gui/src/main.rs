@@ -1,0 +1,164 @@
+use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use std::sync::{Arc, RwLock};
+use voxforge_dsp::{Preset, Vocoder};
+
+struct App {
+    preset: Arc<RwLock<Preset>>,
+    live: bool,
+    status: String,
+    #[allow(dead_code)] // Held open to keep audio streams alive.
+    streams: Vec<cpal::Stream>,
+}
+
+impl App {
+    fn new() -> Self {
+        Self {
+            preset: Arc::new(RwLock::new(Preset::robot())),
+            live: false,
+            status: String::from("Ready. Pick a preset, then press Start live."),
+            streams: Vec::new(),
+        }
+    }
+}
+
+impl Default for App {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        egui::CentralPanel::default().show(ui, |ui| {
+            ui.heading("VoxForge 0.1.0 beta");
+            ui.label("Pick a preset, tune it, hear it live.");
+            ui.horizontal_wrapped(|ui| {
+                for preset in Preset::all() {
+                    let name = preset.name.clone();
+                    let current = self
+                        .preset
+                        .read()
+                        .map(|guard| guard.name.clone())
+                        .unwrap_or_default();
+                    let selected = current == name;
+                    if ui.selectable_label(selected, name.clone()).clicked() {
+                        if let Ok(mut guard) = self.preset.write() {
+                            *guard = Preset::by_name(&name).unwrap_or_else(Preset::robot);
+                        }
+                        self.status = format!("Preset: {name}");
+                    }
+                }
+            });
+            ui.separator();
+            let mut guard = self.preset.write().expect("preset lock");
+            ui.add(egui::Slider::new(&mut guard.pitch, -12.0..=12.0).text("Pitch (semitones)"));
+            ui.add(egui::Slider::new(&mut guard.formant, 0.5..=2.0).text("Formant"));
+            ui.add(egui::Slider::new(&mut guard.distortion, 0.0..=1.0).text("Distortion"));
+            ui.add(egui::Slider::new(&mut guard.chorus, 0.0..=1.0).text("Chorus"));
+            ui.add(egui::Slider::new(&mut guard.dry_mix, 0.0..=1.0).text("Dry mix"));
+            ui.add(egui::Slider::new(&mut guard.output_gain, 0.0..=2.0).text("Output gain"));
+            drop(guard);
+            ui.separator();
+            let label = if self.live { "Stop live" } else { "Start live" };
+            if ui.button(label).clicked() {
+                if self.live {
+                    self.streams.clear();
+                    self.live = false;
+                    self.status = String::from("Live stopped.");
+                } else {
+                    match start_live(&self.preset) {
+                        Ok(streams) => {
+                            self.streams = streams;
+                            self.live = true;
+                            self.status = String::from("Live running. Speak into the mic.");
+                        }
+                        Err(message) => {
+                            self.status = format!("Could not start live: {message}");
+                        }
+                    }
+                }
+            }
+            ui.label(&self.status);
+        });
+    }
+}
+
+fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<Vec<cpal::Stream>, String> {
+    let host = cpal::default_host();
+    let input = host
+        .default_input_device()
+        .ok_or_else(|| String::from("no input device found"))?;
+    let output = host
+        .default_output_device()
+        .ok_or_else(|| String::from("no output device found"))?;
+    let input_config = input
+        .default_input_config()
+        .map_err(|error| format!("input config: {error}"))?;
+    let output_config = output
+        .default_output_config()
+        .map_err(|error| format!("output config: {error}"))?;
+    let output_channels = usize::from(output_config.channels());
+    #[allow(clippy::cast_precision_loss)] // Audio rates are exact in f32.
+    let sample_rate = output_config.sample_rate() as f32;
+    let mut vocoder = Vocoder::new(12);
+    let shared_output = shared.clone();
+    let error_handler = |error| eprintln!("stream error: {error}");
+    let (sender, receiver) = std::sync::mpsc::channel::<Vec<f32>>();
+    let input_stream = input
+        .build_input_stream(
+            cpal::StreamConfig::from(input_config),
+            move |data: &[f32], _: &cpal::InputCallbackInfo| {
+                let mono: Vec<f32> = data
+                    .chunks_exact(output_channels)
+                    .map(|chunk| chunk[0])
+                    .collect();
+                let _ = sender.send(mono);
+            },
+            error_handler,
+            None,
+        )
+        .map_err(|error| format!("open input: {error}"))?;
+    let output_stream = output
+        .build_output_stream(
+            cpal::StreamConfig::from(output_config),
+            move |data: &mut [f32], _: &cpal::OutputCallbackInfo| {
+                let mut mono = Vec::new();
+                while let Ok(chunk) = receiver.try_recv() {
+                    mono.extend_from_slice(&chunk);
+                }
+                let preset_clone = shared_output.read().ok().map(|guard| (*guard).clone());
+                let preset_owned = preset_clone.unwrap_or_else(Preset::robot);
+                for (offset, chunk) in data.chunks_exact_mut(output_channels).enumerate() {
+                    let input = if offset < mono.len() && mono[offset].is_finite() {
+                        mono[offset]
+                    } else {
+                        0.0
+                    };
+                    let mut single = [0.0];
+                    vocoder.process_block(&[input], &mut single, &preset_owned, sample_rate);
+                    for channel_sample in chunk.iter_mut() {
+                        *channel_sample = single[0];
+                    }
+                }
+            },
+            error_handler,
+            None,
+        )
+        .map_err(|error| format!("open output: {error}"))?;
+    input_stream
+        .play()
+        .map_err(|error| format!("play input: {error}"))?;
+    output_stream
+        .play()
+        .map_err(|error| format!("play output: {error}"))?;
+    Ok(vec![input_stream, output_stream])
+}
+
+fn main() -> eframe::Result<()> {
+    let options = eframe::NativeOptions::default();
+    eframe::run_native(
+        "VoxForge 0.1.0 beta",
+        options,
+        Box::new(|_cc| Ok(Box::<App>::new(App::new()))),
+    )
+}

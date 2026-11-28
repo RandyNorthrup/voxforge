@@ -1,0 +1,30 @@
+name: Release
+on:
+  push:
+    tags:
+      - "v*.*.*"
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # stable
+      - run: cargo build --release --workspace
+      - name: Package release zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist\voxforge" | Out-Null
+          Copy-Item "target\release\voxforge-gui.exe" "dist\voxforge\"
+          Copy-Item "target\release\voxforge-cli.exe" "dist\voxforge\"
+          Copy-Item -Recurse "presets" "dist\voxforge\presets"
+          Copy-Item "README.md", "CHANGELOG.md", "LICENSE" "dist\voxforge\"
+          Compress-Archive -Path "dist\voxforge" -DestinationPath "dist\voxforge-${{ github.ref_name }}-windows.zip"
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create $env:GITHUB_REF_NAME "dist/voxforge-${{ github.ref_name }}-windows.zip" --title "VoxForge ${{ github.ref_name }}" --generate-notes
