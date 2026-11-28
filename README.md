@@ -18,7 +18,7 @@ Standalone Rust vocoder with instant one-click voice effects — **robot, alien,
 ## Features
 
 - Eight one-click presets: `robot`, `alien`, `monster`, `batman`, `cowboy`, `deep-monster`, `clean`, `singing`
-- Live mode: mic in, processed voice out, under 50 ms on a typical laptop
+- Live mode: mic in, processed voice out; DSP runs each 10 ms block in a fraction of a millisecond (end-to-end latency depends on your audio hardware)
 - File mode: WAV in, WAV out with the same engine
 - Custom controls: pitch, formant, distortion, chorus, dry mix, output gain + save/load JSON presets
 - Fully offline. No account, no telemetry, no network at runtime
@@ -95,4 +95,4 @@ MIT — see [`LICENSE`](LICENSE). If the file is missing, the workspace crates d
 
 ## Status
 
-`0.1.0` beta. Expect rough edges. Live latency and preset quality are the focus for the next milestones; macOS/Linux and a DAW plugin are later.
+`0.1.0` beta. Expect rough edges. If mic and speakers run at different sample rates (for example 44.1 kHz mic with 48 kHz speakers), pitch will be slightly off; match them in Windows sound settings. Live audio device errors are printed to the console. Preset quality and macOS/Linux support are the next milestones.

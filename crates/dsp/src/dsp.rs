@@ -34,6 +34,7 @@ pub struct Vocoder {
     band_lowpass: Vec<f32>,
     band_env: Vec<f32>,
     phase: f32,
+    formant_state: f32,
     chorus_buffer: Vec<f32>,
     chorus_index: usize,
     lfo_phase: f32,
@@ -52,6 +53,7 @@ impl Vocoder {
             band_lowpass: vec![0.0; bands],
             band_env: vec![0.0; bands],
             phase: 0.0,
+            formant_state: 0.0,
             chorus_buffer: vec![0.0; CHORUS_BUFFER_SAMPLES],
             chorus_index: 0,
             lfo_phase: 0.0,
@@ -64,6 +66,7 @@ impl Vocoder {
         self.band_env.fill(0.0);
         self.chorus_buffer.fill(0.0);
         self.phase = 0.0;
+        self.formant_state = 0.0;
         self.chorus_index = 0;
         self.lfo_phase = 0.0;
     }
@@ -103,7 +106,7 @@ impl Vocoder {
         let band_sum = self.update_bands(sample, preset, sample_rate);
         let carrier = self.next_carrier(preset, sample_rate);
         let vocoded = carrier * (band_sum * preset.band_gain) * preset.carrier_gain;
-        let shaped = Self::apply_formant(vocoded, preset, sample_rate);
+        let shaped = self.apply_formant(vocoded, preset, sample_rate);
         let driven = Self::apply_distortion(shaped, preset.distortion);
         let chorused = self.apply_chorus(driven, preset.chorus, sample_rate);
         let mixed = chorused * (1.0 - preset.dry_mix) + sample * preset.dry_mix;
@@ -145,11 +148,13 @@ impl Vocoder {
         saw.clamp(-1.0, 1.0)
     }
 
-    fn apply_formant(sample: f32, preset: &Preset, sample_rate: f32) -> f32 {
+    fn apply_formant(&mut self, sample: f32, preset: &Preset, sample_rate: f32) -> f32 {
+        // One-pole lowpass: low formant darkens, high formant brightens.
         let cutoff = FORMANT_CUTOFF_HZ * preset.formant;
         let step = TAU * cutoff / sample_rate;
         let alpha = (1.0 - (-step).exp()).clamp(0.0, 1.0);
-        sample * (1.0 - alpha) + sample * alpha * 0.5
+        self.formant_state += alpha * (sample - self.formant_state);
+        self.formant_state
     }
 
     fn apply_distortion(sample: f32, drive: f32) -> f32 {
@@ -165,7 +170,7 @@ impl Vocoder {
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         clippy::cast_precision_loss
-    )] // Delay clamped to 1..=2048 before cast.
+    )] // Delay clamped to 1..=1023 before cast.
     fn apply_chorus(&mut self, sample: f32, depth: f32, sample_rate: f32) -> f32 {
         if depth <= 0.0 {
             return sample;
@@ -175,7 +180,7 @@ impl Vocoder {
             self.lfo_phase -= TAU;
         }
         let delay_offset = self.lfo_phase.sin() * CHORUS_DEPTH_SAMPLES * depth;
-        let delay = (CHORUS_BASE_SAMPLES as f32 + delay_offset).clamp(1.0, 2048.0) as usize;
+        let delay = (CHORUS_BASE_SAMPLES as f32 + delay_offset).clamp(1.0, 1023.0) as usize;
         let buffer_len = CHORUS_BUFFER_SAMPLES;
         let read_index = (self.chorus_index + buffer_len - delay) % buffer_len;
         let delayed = self.chorus_buffer[read_index];
@@ -258,6 +263,31 @@ mod tests {
         let mut output = vec![0.0; 9];
         let preset = Preset::neutral();
         vocoder.process_block(&input, &mut output, &preset, 48000.0);
+    }
+
+    #[test]
+    #[allow(clippy::cast_precision_loss)] // Test length is small, exact in f32.
+    fn low_formant_is_darker_than_high_formant() {
+        let input = sine_block(1024, CARRIER_HZ, 48000.0);
+        let mut dark = Vocoder::new(Preset::neutral().bands);
+        let mut bright = Vocoder::new(Preset::neutral().bands);
+        let mut dark_out = vec![0.0; input.len()];
+        let mut bright_out = vec![0.0; input.len()];
+        let dark_preset = Preset {
+            formant: 0.5,
+            ..Preset::neutral()
+        };
+        let bright_preset = Preset {
+            formant: 2.0,
+            ..Preset::neutral()
+        };
+        dark.process_block(&input, &mut dark_out, &dark_preset, 48000.0);
+        bright.process_block(&input, &mut bright_out, &bright_preset, 48000.0);
+        let rms = |samples: &[f32]| {
+            (samples.iter().map(|sample| sample * sample).sum::<f32>() / samples.len() as f32)
+                .sqrt()
+        };
+        assert!(rms(&dark_out) < rms(&bright_out));
     }
 
     #[test]

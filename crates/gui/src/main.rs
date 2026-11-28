@@ -88,10 +88,11 @@ impl eframe::App for App {
                     self.status = String::from("Live stopped.");
                 } else {
                     match start_live(&self.preset) {
-                        Ok(streams) => {
+                        Ok((streams, description)) => {
                             self.streams = streams;
                             self.live = true;
-                            self.status = String::from("Live running. Speak into the mic.");
+                            self.status =
+                                format!("Live running ({description}). Speak into the mic.");
                         }
                         Err(message) => {
                             self.status = format!("Could not start live: {message}");
@@ -126,7 +127,7 @@ fn load_custom(shared: &Arc<RwLock<Preset>>) -> Result<(), String> {
     Ok(())
 }
 
-fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<Vec<cpal::Stream>, String> {
+fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<(Vec<cpal::Stream>, String), String> {
     let host = cpal::default_host();
     let input = host
         .default_input_device()
@@ -134,6 +135,8 @@ fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<Vec<cpal::Stream>, String>
     let output = host
         .default_output_device()
         .ok_or_else(|| String::from("no output device found"))?;
+    let input_name = input.to_string();
+    let output_name = output.to_string();
     let input_config = input
         .default_input_config()
         .map_err(|error| format!("input config: {error}"))?;
@@ -206,7 +209,10 @@ fn start_live(shared: &Arc<RwLock<Preset>>) -> Result<Vec<cpal::Stream>, String>
     output_stream
         .play()
         .map_err(|error| format!("play output: {error}"))?;
-    Ok(vec![input_stream, output_stream])
+    Ok((
+        vec![input_stream, output_stream],
+        format!("{input_name} -> {output_name}"),
+    ))
 }
 
 fn main() -> eframe::Result<()> {

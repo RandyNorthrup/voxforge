@@ -96,6 +96,9 @@ fn process_file(
         .map(|sample| sample.map(|value| f32::from(value) / f32::from(i16::MAX)))
         .collect::<Result<Vec<f32>, _>>()
         .map_err(|error| format!("read samples: {error}"))?;
+    if !samples.len().is_multiple_of(channels) {
+        return Err(String::from("truncated sample data in input WAV"));
+    }
     #[allow(clippy::cast_precision_loss)] // Sample rates are well under 2^24, exact in f32.
     let sample_rate = spec.sample_rate as f32;
     let mut output = vec![0.0; samples.len()];

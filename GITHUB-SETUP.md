@@ -32,9 +32,10 @@ real path.
 1. Add the repository secret `CODEX_SECURITY_API_KEY` (OpenAI API key) at
    **Settings → Secrets and variables → Actions** → **New repository
    secret**. See also https://www.codex-docs.com/en/docs/security/cli/ci/github
-2. Replace `REPLACE_WITH_REVIEWED_COMMIT` in
-   `.github/workflows/codex-security.yml` with the reviewed distribution
-   commit SHA from an `openai/codex-security` Action release:
+2. The workflow already pins the reviewed SHA
+   `02c70601a70dde2d1c9c9867d4ead298370890d1` (action-v0.11.0). When
+   upgrading, replace it with the distribution SHA from the new
+   `openai/codex-security` Action release notes:
    https://github.com/openai/codex-security/tree/main/github-action#quick-start
 3. Push with `main` as the default branch, then enable branch protection
    on `main`: require pull requests and the `quality` job status.

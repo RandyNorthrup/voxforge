@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft — awaiting owner confirmation |
+| Status | **Confirmed** |
 | Product name | VoxForge |
 | Repository folder | `vocoder` |
 | Product owner | Randy |
 | Technical owner | Randy |
-| Last confirmed | Pending |
+| Last confirmed | 2026-11-28 |
 | Decision authority | Randy (scope, security, release) |
 
 ## Executive contract
@@ -209,6 +209,6 @@
 - [x] Data, security, privacy boundaries confirmed (local only).
 - [x] Release, operations owners confirmed or N/A.
 - [x] Test and red-drill scope defined (see `PLAN.md`).
-- [ ] Owner confirms this brief as correct.
+- [x] Owner confirms this brief as correct.
 
-**Confirmation:** Pending owner review.
+**Confirmation:** Randy, 2026-11-28 — confirmed as written (GUI + CLI beta).
