@@ -17,12 +17,11 @@ jobs:
           persist-credentials: false
       - name: Scan the repository
         id: security
-        # OWNER ACTION (see GITHUB-SETUP.md): replace the placeholder below
-        # with the reviewed distribution commit SHA from an
-        # openai/codex-security Action release, and add the repository
-        # secret CODEX_SECURITY_API_KEY. Until then this job will fail
-        # fast by design.
-        uses: openai/codex-security@REPLACE_WITH_REVIEWED_COMMIT
+        # Owner action (see GITHUB-SETUP.md): the SHA below is the
+        # reviewed distribution commit from openai/codex-security
+        # action-v0.11.0. Add the repository secret CODEX_SECURITY_API_KEY
+        # to enable real scans.
+        uses: openai/codex-security@02c70601a70dde2d1c9c9867d4ead298370890d1 # action-v0.11.0
         with:
           scope: repository
           max-cost: "5"
