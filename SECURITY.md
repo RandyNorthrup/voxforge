@@ -17,8 +17,7 @@ maintainer by reopening the advisory.
 
 ## Scope notes
 
-VoxForge is a local-only desktop app: microphone audio and WAV files never
-leave the device. No telemetry, no accounts, no network at runtime.
+Microphone audio and WAV files stay on the device. OSC is off by default. When enabled, its UDP control socket accepts commands from the configured controller IP on a private network or localhost and returns numerical levels. Use a trusted network. There are no accounts or telemetry.
 Threat surface is local file parsing (preset JSON, WAV headers) and
 audio-device streams; malformed input must error, never crash or silently
 fall back to defaults.

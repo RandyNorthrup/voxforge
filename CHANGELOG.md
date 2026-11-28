@@ -6,21 +6,19 @@ All notable changes to VoxForge are tracked here. Format follows
 
 ## [Unreleased]
 
-### Changed
-
-- GUI redesigned as a dark studio interface: banner art, one-tap preset
-  buttons, eight draggable dials, input level meter, live indicator, and
-  big Start live button. GUI binary is now Windows GUI subsystem — no
-  console window appears when it runs.
-
 ### Added
 
-- GUI Save custom / Load custom buttons persisting slider settings to
-  `custom.json` with validation.
-- DSP latency test (10 ms block under the 50 ms budget) and CLI WAV
-  round-trip integration tests.
-- `AGENTS.md` canonical instructions; `CLAUDE.md` defers to it.
-- `cargo machete` dead-dependency gate now installed and green.
+- Eighteen synthetic character masks across People, Creatures and Machines. Studio presets include pitch-following Singing, Vocal Double, Voiceover and Broadcast, plus Clean talkbox.
+- Polyphonic USB MIDI and on-screen piano, velocity, sustain, pitch bend, eight assignable control changes and soft pickup. MPK mini detection and MIDI Learn work locally.
+- Optional OSC remote control for preset selection, formant/grit XY control and input/output meters. Includes a four-page TouchOSC layout.
+- AccessKit control-tree, contrast, target size and responsive layout checks.
+- Selectable microphone and playback destination, VB-CABLE routing shortcut, independent input/output meters, local demo voice and device errors in the window.
+- Responsive studio layout, keyboard-operable tuning, validated custom preset storage, and a shared source for shipped presets and CLI JSON.
+
+### Changed
+
+- Replaced the original weak wet signal with spectral-envelope resynthesis. Factory masks regenerate both pitched speech and consonants. Natural vocal processing is explicitly selectable.
+- Live audio uses bounded sample transfer, sample format conversion and clock compensation. WAV processing compensates the spectral analysis delay.
 
 ## [0.1.0] - 2026-11-28
 

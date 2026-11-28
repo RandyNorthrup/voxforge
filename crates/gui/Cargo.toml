@@ -10,10 +10,13 @@ name = "voxforge-gui"
 path = "src/main.rs"
 
 [dependencies]
-cpal = "0.18.2"
-eframe = "0.37.0"
-egui = "0.37.0"
-serde_json = "1.0"
+cpal = "=0.18.2"
+rtrb = "=0.4.1"
+midir = "=0.11.2"
+rosc = { version = "=0.11.4", default-features = false }
+eframe = "=0.37.0"
+egui = "=0.37.0"
+serde_json = "=1.0.154"
 voxforge-dsp = { path = "../dsp" }
 
 [lints]

@@ -1,1 +1,16 @@
-{"band_bias": 0.9, "bands": 12, "band_gain": 1.0, "carrier_gain": 1.0, "chorus": 0.8, "distortion": 0.3, "dry_mix": 0.1, "formant": 1.4, "name": "alien", "output_gain": 1.0, "pitch": 5.0, "waveform": "triangle"}
+{
+  "band_bias": 0.65,
+  "bands": 20,
+  "band_gain": 1.0,
+  "carrier_gain": 1.0,
+  "chorus": 0.55,
+  "distortion": 0.05,
+  "dry_mix": 0,
+  "formant": 1.55,
+  "name": "alien",
+  "output_gain": 1.07,
+  "pitch": 10,
+  "waveform": "saw",
+  "texture": "double",
+  "vibrato": 0.4
+}

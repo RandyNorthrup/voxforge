@@ -1,1 +1,14 @@
-{"band_bias": 0.2, "bands": 12, "band_gain": 1.0, "carrier_gain": 1.0, "chorus": 0.0, "distortion": 0.0, "dry_mix": 0.4, "formant": 1.0, "name": "clean", "output_gain": 1.0, "pitch": 0.0, "waveform": "saw"}
+{
+  "band_bias": 0.2,
+  "bands": 24,
+  "band_gain": 1.0,
+  "carrier_gain": 1.0,
+  "chorus": 0,
+  "distortion": 0,
+  "dry_mix": 0,
+  "formant": 1.0,
+  "name": "clean",
+  "output_gain": 0.83,
+  "pitch": 0,
+  "waveform": "saw"
+}

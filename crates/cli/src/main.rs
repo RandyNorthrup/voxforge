@@ -6,11 +6,10 @@ use voxforge_dsp::{validate, Preset, Vocoder};
 #[derive(Parser, Debug)]
 #[command(name = "voxforge-cli", version, about)]
 struct Cli {
-    /// Built-in preset name (robot, alien, monster, batman, cowboy,
-    /// deep-monster, clean, singing). Required unless --list-presets.
+    /// Built-in preset name. Use --list-presets to see every sound.
     #[arg(long)]
     preset: Option<String>,
-    /// Path to a JSON preset file. Overrides --preset when set.
+    /// Path to a JSON preset file. Use in place of --preset.
     #[arg(long)]
     preset_file: Option<PathBuf>,
     /// Input WAV file. Required unless --list-presets.
@@ -91,6 +90,14 @@ fn process_file(
             "unsupported channel count {channels} (mono or stereo only)"
         ));
     }
+    if spec.bits_per_sample != 16 || spec.sample_format != hound::SampleFormat::Int {
+        return Err(String::from("Input WAV must be 16-bit PCM."));
+    }
+    if !(8_000..=768_000).contains(&spec.sample_rate) {
+        return Err(String::from(
+            "Input WAV sample rate must be between 8 and 768 kHz.",
+        ));
+    }
     let samples: Vec<f32> = reader
         .samples::<i16>()
         .map(|sample| sample.map(|value| f32::from(value) / f32::from(i16::MAX)))
@@ -103,8 +110,7 @@ fn process_file(
     let sample_rate = spec.sample_rate as f32;
     let mut output = vec![0.0; samples.len()];
     if channels == 1 {
-        let mut vocoder = Vocoder::new(preset.bands);
-        vocoder.process_block(&samples, &mut output, preset, sample_rate);
+        render_channel(&samples, &mut output, preset, sample_rate);
     } else {
         // Stereo: process each channel with its own state, then re-interleave.
         let frames = samples.len() / 2;
@@ -116,10 +122,8 @@ fn process_file(
             left[index] = samples[index * 2];
             right[index] = samples[index * 2 + 1];
         }
-        let mut left_vocoder = Vocoder::new(preset.bands);
-        let mut right_vocoder = Vocoder::new(preset.bands);
-        left_vocoder.process_block(&left, &mut left_out, preset, sample_rate);
-        right_vocoder.process_block(&right, &mut right_out, preset, sample_rate);
+        render_channel(&left, &mut left_out, preset, sample_rate);
+        render_channel(&right, &mut right_out, preset, sample_rate);
         for index in 0..frames {
             output[index * 2] = left_out[index];
             output[index * 2 + 1] = right_out[index];
@@ -140,6 +144,25 @@ fn process_file(
         .finalize()
         .map_err(|error| format!("finalize output: {error}"))?;
     Ok(())
+}
+
+// Flush the causal window so WAVs retain both the first articulation and
+// the final samples on the original timeline.
+fn render_channel(input: &[f32], output: &mut [f32], preset: &Preset, rate: f32) {
+    let mut v = Vocoder::at_rate(preset.bands, rate);
+    v.process_block(input, output, preset, rate);
+    let delay = Vocoder::latency_frames(preset, rate);
+    if delay == 0 || output.is_empty() {
+        return;
+    }
+    let mut tail = vec![0.0; delay];
+    v.process_block(&vec![0.0; delay], &mut tail, preset, rate);
+    let written = output.len().saturating_sub(delay);
+    let start = delay.saturating_sub(output.len());
+    if written > 0 {
+        output.copy_within(delay.., 0);
+    }
+    output[written..].copy_from_slice(&tail[start..]);
 }
 
 #[cfg(test)]
@@ -173,6 +196,25 @@ mod tests {
             writer.write_sample(sample).expect("write test sample");
         }
         writer.finalize().expect("finalize test wav");
+    }
+
+    #[test]
+    fn wav_compensation_preserves_first_and_last_samples_on_short_and_long_clips() {
+        let preset = Preset {
+            dry_mix: 1.0,
+            ..Preset::neutral()
+        };
+        for size in [1, 17, 1024, 4800] {
+            let mut dry = vec![0.0; size];
+            dry[0] = 0.25;
+            dry[size - 1] = -0.5;
+            let mut wet = vec![0.0; size];
+            super::render_channel(&dry, &mut wet, &preset, 48_000.0);
+            assert!(
+                dry.iter().zip(wet).all(|(a, b)| (a - b).abs() < 1e-6),
+                "WAV timeline shifted at {size} frames"
+            );
+        }
     }
 
     #[test]

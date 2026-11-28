@@ -1,0 +1,19 @@
+{
+  "band_bias": -0.1,
+  "bands": 20,
+  "band_gain": 1.0,
+  "carrier_gain": 1.0,
+  "chorus": 0.65,
+  "distortion": 0.08,
+  "dry_mix": 0,
+  "formant": 1.17,
+  "name": "synth-choir",
+  "output_gain": 0.92,
+  "pitch": -3,
+  "waveform": "saw",
+  "engine": "tracked",
+  "texture": "fifth",
+  "contour": 0.95,
+  "vibrato": 0.28,
+  "breath": 0.1
+}

@@ -1,1 +1,16 @@
-{"band_bias": -1.8, "bands": 12, "band_gain": 1.0, "carrier_gain": 1.0, "chorus": 0.3, "distortion": 1.0, "dry_mix": 0.2, "formant": 0.5, "name": "deep-monster", "output_gain": 1.0, "pitch": -12.0, "waveform": "saw"}
+{
+  "band_bias": -0.35,
+  "bands": 20,
+  "band_gain": 1.0,
+  "carrier_gain": 1.0,
+  "chorus": 0.48,
+  "distortion": 0.75,
+  "dry_mix": 0,
+  "formant": 0.76,
+  "name": "deep-monster",
+  "output_gain": 0.81,
+  "pitch": -12,
+  "waveform": "saw",
+  "texture": "sub",
+  "breath": 0.18
+}

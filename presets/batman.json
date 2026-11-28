@@ -1,1 +1,18 @@
-{"band_bias": -0.8, "bands": 12, "band_gain": 1.0, "carrier_gain": 1.0, "chorus": 0.1, "distortion": 0.6, "dry_mix": 0.2, "formant": 0.7, "name": "batman", "output_gain": 1.0, "pitch": -3.0, "waveform": "square"}
+{
+  "band_bias": -0.47,
+  "bands": 20,
+  "band_gain": 1.0,
+  "carrier_gain": 1.0,
+  "chorus": 0.1,
+  "distortion": 0.47,
+  "dry_mix": 0,
+  "formant": 0.73,
+  "name": "batman",
+  "output_gain": 1.0,
+  "pitch": -6,
+  "waveform": "pulse",
+  "engine": "tracked",
+  "texture": "sub",
+  "contour": 0.25,
+  "breath": 0.26
+}

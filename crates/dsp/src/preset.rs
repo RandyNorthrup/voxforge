@@ -11,12 +11,62 @@ pub enum Waveform {
     Square,
     /// Triangle: soft and mellow.
     Triangle,
+    /// Narrow pulse, rich in upper harmonics.
+    Pulse,
+    /// Asymmetric glottal pulse used for synthetic speakers.
+    Glottal,
+}
+
+/// Additional excitation mixed with the carrier before synthesis.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Texture {
+    #[default]
+    Solo,
+    Double,
+    Fifth,
+    Sub,
+    Ring,
+    Breath,
+}
+
+fn full_contour() -> f32 {
+    1.0
+}
+
+/// Signal feeding the effects chain. Old presets use the synthesized carrier.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Engine {
+    #[default]
+    Vocoder,
+    /// Resynthesize with a carrier that follows the voice fundamental.
+    Tracked,
+    Vocal,
 }
 
 /// One vocoder preset: band gains plus post filter effects.
 /// All fields are plain values so presets can round-trip through JSON.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Preset {
+    /// Selects synthesis or pitch-preserving vocal processing.
+    #[serde(default)]
+    pub engine: Engine,
+    /// Vocal compressor amount and makeup gain (0..=1).
+    #[serde(default)]
+    pub compression: f32,
+    /// Additional carrier excitation, independent of the input samples.
+    #[serde(default)]
+    pub texture: Texture,
+    /// Amount of natural pitch movement around the character register.
+    #[serde(default = "full_contour")]
+    pub contour: f32,
+    /// Periodic movement in the resynthesized pitch.
+    #[serde(default)]
+    pub vibrato: f32,
+    /// Synthetic aspiration in voiced bands.
+    #[serde(default)]
+    pub breath: f32,
     /// Display name, e.g. `robot`.
     pub name: String,
     /// Number of analysis bands (2..=24).
@@ -52,6 +102,12 @@ impl Preset {
     pub fn neutral() -> Self {
         Self {
             name: String::from("neutral"),
+            engine: Engine::Vocoder,
+            compression: 0.0,
+            texture: Texture::Solo,
+            contour: 1.0,
+            vibrato: 0.0,
+            breath: 0.0,
             bands: 12,
             band_gain: 1.0,
             carrier_gain: 1.0,
@@ -66,126 +122,149 @@ impl Preset {
         }
     }
 
-    /// Short robotic voice: hard square carrier, bright bands, grit.
+    /// Factory robot sound.
     #[must_use]
     pub fn robot() -> Self {
-        Self {
-            name: String::from("robot"),
-            waveform: Waveform::Square,
-            band_bias: 0.6,
-            distortion: 0.7,
-            chorus: 0.2,
-            dry_mix: 0.1,
-            ..Self::neutral()
-        }
+        Self::factory(include_str!("../../../presets/robot.json"))
     }
 
-    /// High alien voice: mellow triangle, raised pitch and formant,
-    /// heavy chorus, bright bands.
+    /// Factory alien sound.
     #[must_use]
     pub fn alien() -> Self {
-        Self {
-            name: String::from("alien"),
-            waveform: Waveform::Triangle,
-            band_bias: 0.9,
-            pitch: 5.0,
-            formant: 1.4,
-            distortion: 0.3,
-            chorus: 0.8,
-            dry_mix: 0.1,
-            ..Self::neutral()
-        }
+        Self::factory(include_str!("../../../presets/alien.json"))
     }
 
-    /// Low monster voice: saw through dark bands, lowered pitch, grit.
+    /// Factory monster sound.
     #[must_use]
     pub fn monster() -> Self {
-        Self {
-            name: String::from("monster"),
-            band_bias: -1.2,
-            pitch: -7.0,
-            formant: 0.6,
-            distortion: 0.8,
-            dry_mix: 0.3,
-            ..Self::neutral()
-        }
+        Self::factory(include_str!("../../../presets/monster.json"))
     }
 
-    /// Gravelly hero voice: square through dark bands, low formant.
+    /// Factory batman sound.
     #[must_use]
     pub fn batman() -> Self {
-        Self {
-            name: String::from("batman"),
-            waveform: Waveform::Square,
-            band_bias: -0.8,
-            pitch: -3.0,
-            formant: 0.7,
-            distortion: 0.6,
-            chorus: 0.1,
-            dry_mix: 0.2,
-            ..Self::neutral()
-        }
+        Self::factory(include_str!("../../../presets/batman.json"))
     }
 
-    /// Drawling cowboy voice: warm saw, gentle chorus, dark-ish bands.
+    /// Factory cowboy sound.
     #[must_use]
     pub fn cowboy() -> Self {
-        Self {
-            name: String::from("cowboy"),
-            band_bias: -0.4,
-            pitch: -2.0,
-            formant: 0.9,
-            distortion: 0.4,
-            chorus: 0.4,
-            dry_mix: 0.25,
-            ..Self::neutral()
-        }
+        Self::factory(include_str!("../../../presets/cowboy.json"))
     }
 
-    /// Extreme deep monster: full octave down, darkest formant.
+    /// Factory deep-monster sound.
     #[must_use]
     pub fn deep_monster() -> Self {
-        Self {
-            name: String::from("deep-monster"),
-            band_bias: -1.8,
-            pitch: -12.0,
-            formant: 0.5,
-            distortion: 1.0,
-            chorus: 0.3,
-            dry_mix: 0.2,
-            ..Self::neutral()
-        }
+        Self::factory(include_str!("../../../presets/deep-monster.json"))
     }
 
-    /// Clean talkbox-style preset for voice-over: minimal effects.
+    /// Factory clean sound.
     #[must_use]
     pub fn clean() -> Self {
-        Self {
-            name: String::from("clean"),
-            band_bias: 0.2,
-            distortion: 0.0,
-            chorus: 0.0,
-            dry_mix: 0.4,
-            ..Self::neutral()
-        }
+        Self::factory(include_str!("../../../presets/clean.json"))
     }
 
-    /// Polished singing preset: mellow, near-neutral, light chorus.
+    /// Factory singing sound.
     #[must_use]
     pub fn singing() -> Self {
-        Self {
-            name: String::from("singing"),
-            waveform: Waveform::Triangle,
-            band_bias: 0.2,
-            formant: 1.1,
-            distortion: 0.1,
-            chorus: 0.15,
-            dry_mix: 0.3,
-            ..Self::neutral()
-        }
+        Self::factory(include_str!("../../../presets/singing.json"))
     }
 
-    /// All built-in presets in display order.
+    /// Factory vocal-double sound.
+    #[must_use]
+    pub fn vocal_double() -> Self {
+        Self::factory(include_str!("../../../presets/vocal-double.json"))
+    }
+
+    /// Factory voiceover sound.
+    #[must_use]
+    pub fn voiceover() -> Self {
+        Self::factory(include_str!("../../../presets/voiceover.json"))
+    }
+
+    /// Factory broadcast sound.
+    #[must_use]
+    pub fn broadcast() -> Self {
+        Self::factory(include_str!("../../../presets/broadcast.json"))
+    }
+
+    /// Factory detective mask.
+    #[must_use]
+    pub fn detective() -> Self {
+        Self::factory(include_str!("../../../presets/detective.json"))
+    }
+
+    /// Factory elder mask.
+    #[must_use]
+    pub fn elder() -> Self {
+        Self::factory(include_str!("../../../presets/elder.json"))
+    }
+
+    /// Factory herald mask.
+    #[must_use]
+    pub fn herald() -> Self {
+        Self::factory(include_str!("../../../presets/herald.json"))
+    }
+
+    /// Factory ringmaster mask.
+    #[must_use]
+    pub fn ringmaster() -> Self {
+        Self::factory(include_str!("../../../presets/ringmaster.json"))
+    }
+
+    /// Factory goblin mask.
+    #[must_use]
+    pub fn goblin() -> Self {
+        Self::factory(include_str!("../../../presets/goblin.json"))
+    }
+
+    /// Factory wraith mask.
+    #[must_use]
+    pub fn wraith() -> Self {
+        Self::factory(include_str!("../../../presets/wraith.json"))
+    }
+
+    /// Factory dragon mask.
+    #[must_use]
+    pub fn dragon() -> Self {
+        Self::factory(include_str!("../../../presets/dragon.json"))
+    }
+
+    /// Factory pixie mask.
+    #[must_use]
+    pub fn pixie() -> Self {
+        Self::factory(include_str!("../../../presets/pixie.json"))
+    }
+
+    /// Factory android mask.
+    #[must_use]
+    pub fn android() -> Self {
+        Self::factory(include_str!("../../../presets/android.json"))
+    }
+
+    /// Factory arcade mask.
+    #[must_use]
+    pub fn arcade() -> Self {
+        Self::factory(include_str!("../../../presets/arcade.json"))
+    }
+
+    /// Factory mission-control mask.
+    #[must_use]
+    pub fn mission_control() -> Self {
+        Self::factory(include_str!("../../../presets/mission-control.json"))
+    }
+
+    /// Factory synth-choir mask.
+    #[must_use]
+    pub fn synth_choir() -> Self {
+        Self::factory(include_str!("../../../presets/synth-choir.json"))
+    }
+
+    fn factory(json: &str) -> Self {
+        serde_json::from_str(json).expect("factory preset must match the tested schema")
+    }
+
+    /// Built-in presets in library order.
     #[must_use]
     pub fn all() -> Vec<Self> {
         vec![
@@ -197,6 +276,21 @@ impl Preset {
             Self::deep_monster(),
             Self::clean(),
             Self::singing(),
+            Self::vocal_double(),
+            Self::voiceover(),
+            Self::broadcast(),
+            Self::detective(),
+            Self::elder(),
+            Self::herald(),
+            Self::ringmaster(),
+            Self::goblin(),
+            Self::wraith(),
+            Self::dragon(),
+            Self::pixie(),
+            Self::android(),
+            Self::arcade(),
+            Self::mission_control(),
+            Self::synth_choir(),
         ]
     }
 

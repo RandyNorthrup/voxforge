@@ -1,1 +1,18 @@
-{"band_bias": 0.2, "bands": 12, "band_gain": 1.0, "carrier_gain": 1.0, "chorus": 0.15, "distortion": 0.1, "dry_mix": 0.3, "formant": 1.1, "name": "singing", "output_gain": 1.0, "pitch": 0.0, "waveform": "triangle"}
+{
+  "band_bias": 0.2,
+  "bands": 24,
+  "band_gain": 1.0,
+  "carrier_gain": 1.0,
+  "chorus": 0.13,
+  "distortion": 0,
+  "dry_mix": 0,
+  "formant": 1.14,
+  "name": "singing",
+  "output_gain": 0.98,
+  "pitch": 0.0,
+  "waveform": "saw",
+  "engine": "tracked",
+  "compression": 0.4,
+  "texture": "solo",
+  "breath": 0.04
+}

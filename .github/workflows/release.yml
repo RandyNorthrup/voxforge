@@ -23,7 +23,10 @@ jobs:
           Copy-Item "target\release\voxforge-gui.exe" "dist\voxforge\"
           Copy-Item "target\release\voxforge-cli.exe" "dist\voxforge\"
           Copy-Item -Recurse "presets" "dist\voxforge\presets"
-          Copy-Item "README.md", "CHANGELOG.md", "LICENSE" "dist\voxforge\"
+          New-Item -ItemType Directory -Force -Path "dist\voxforge\assets" | Out-Null
+          Copy-Item "assets/VoxForge.touchosc", "assets/banner.svg" "dist\voxforge\assets"
+          Copy-Item -Recurse "docs" "dist\voxforge\docs"
+          Copy-Item "README.md", "CHANGELOG.md", "LICENSE", "PLAN.md", "PROJECT_BRIEF.md", "SECURITY.md" "dist\voxforge\"
           Compress-Archive -Path "dist\voxforge" -DestinationPath "dist\voxforge-${{ github.ref_name }}-windows.zip"
       - name: Publish GitHub release
         shell: pwsh

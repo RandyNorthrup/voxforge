@@ -18,6 +18,8 @@ jobs:
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
       - run: cargo build --release --locked --workspace
+      - name: Build the Windows accessibility auditor
+        run: dotnet build tools/AccessibilityAudit -c Release -p:RestoreLockedMode=true
   supply-chain:
     runs-on: windows-latest
     steps:
@@ -31,6 +33,8 @@ jobs:
       - run: cargo audit
       - run: cargo install cargo-deny --locked
       - run: cargo deny check
+      - run: cargo install cargo-machete --version 0.10.1 --locked
+      - run: cargo machete
   secrets:
     runs-on: windows-latest
     steps:
