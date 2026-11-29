@@ -1,0 +1,25 @@
+{
+  "name": "arcade",
+  "title": "Arcade",
+  "tagline": "Chip voice",
+  "description": "Bright pulses, a fifth and crunchy bit depth give syllables a game-console edge.",
+  "category": "machines",
+  "color": [
+    173,
+    200,
+    248
+  ],
+  "engine": "vocoder",
+  "waveform": "pulse",
+  "texture": "fifth",
+  "bands": 20,
+  "pitch": 9,
+  "formant": 1.32,
+  "contour": 0,
+  "vibrato": 0.32,
+  "band_bias": 0.72,
+  "breath": 0.035,
+  "distortion": 0.16,
+  "crush": 0.35,
+  "output_gain": 0.92
+}

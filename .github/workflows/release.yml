@@ -15,18 +15,63 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # stable
         with:
           toolchain: stable
-      - run: cargo build --release --locked --workspace
-      - name: Package release zip
+      - name: Check that the tag matches the crate version
+        id: version
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path "dist\voxforge" | Out-Null
-          Copy-Item "target\release\voxforge-gui.exe" "dist\voxforge\"
-          Copy-Item "target\release\voxforge-cli.exe" "dist\voxforge\"
-          Copy-Item -Recurse "presets" "dist\voxforge\presets"
-          Copy-Item "README.md", "CHANGELOG.md", "LICENSE" "dist\voxforge\"
-          Compress-Archive -Path "dist\voxforge" -DestinationPath "dist\voxforge-${{ github.ref_name }}-windows.zip"
-      - name: Publish GitHub release
+          $packages = (cargo metadata --no-deps --format-version 1 --locked | ConvertFrom-Json).packages
+          $version = ($packages | Where-Object { $_.name -eq "voxforge-gui" }).version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "Tag $env:GITHUB_REF_NAME does not match crate version $version."
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - run: cargo test --locked --workspace
+      - run: cargo build --release --locked --workspace
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" installer\voxforge.iss
+          if ($LASTEXITCODE -ne 0) { throw "Installer build failed." }
+      - name: Package the portable zip and checksums
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $folder = "dist\VoxForge"
+          New-Item -ItemType Directory -Force -Path "$folder\extras" | Out-Null
+          Copy-Item "target\release\voxforge-gui.exe", "target\release\voxforge-cli.exe" $folder
+          Copy-Item -Recurse "presets" "$folder\presets"
+          Copy-Item "assets\VoxForge.touchosc" "$folder\extras"
+          Copy-Item "README.md", "CHANGELOG.md" $folder
+          Copy-Item "LICENSE" "$folder\LICENSE.txt"
+          Compress-Archive -Path $folder -DestinationPath "dist\VoxForge-$version-windows-x64.zip"
+          Remove-Item -Recurse -Force $folder
+          Push-Location dist
+          Get-ChildItem -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" } | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.Name -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+          Pop-Location
+      - name: Write release notes from the changelog
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $lines = Get-Content CHANGELOG.md
+          $start = ($lines | Select-String -SimpleMatch "## [$version]" | Select-Object -First 1).LineNumber
+          if (-not $start) { throw "CHANGELOG.md has no section for $version." }
+          $rest = $lines[$start..($lines.Count - 1)]
+          $next = ($rest | Select-String -Pattern '^## \[' | Select-Object -First 1).LineNumber
+          $body = if ($next) { $rest[0..($next - 2)] } else { $rest }
+          $body | Set-Content -Encoding utf8 dist\notes.md
+      - name: Publish the GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create $env:GITHUB_REF_NAME "dist/voxforge-${{ github.ref_name }}-windows.zip" --title "VoxForge ${{ github.ref_name }}" --generate-notes
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          gh release create $env:GITHUB_REF_NAME `
+            "dist/VoxForge-Setup-$version.exe" `
+            "dist/VoxForge-$version-windows-x64.zip" `
+            "dist/SHA256SUMS.txt" `
+            --title "VoxForge $version" --notes-file dist/notes.md

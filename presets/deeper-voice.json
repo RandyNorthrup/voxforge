@@ -1,0 +1,15 @@
+{
+  "name": "deeper-voice",
+  "title": "Deeper Voice",
+  "tagline": "Lower and larger",
+  "description": "Your voice a few steps down with a larger resonance, otherwise natural.",
+  "category": "people",
+  "color": [
+    162,
+    186,
+    231
+  ],
+  "engine": "morph",
+  "pitch": -3.5,
+  "formant": 0.87
+}

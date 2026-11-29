@@ -1,152 +1,151 @@
 # VoxForge Plan
 
-References the confirmed [`PROJECT_BRIEF.md`](./PROJECT_BRIEF.md). This file
-defines how the brief is delivered. Update it when scope, stack, or gates
-change.
-
-## Implementation assumptions
-
-- Solo maintainer (Randy) on Windows. No external approvals.
-- Greenfield repo. No existing code to reuse.
-- 0.1.0 beta: GUI plus CLI, live mic and WAV files, presets plus custom
-  sliders. No macOS/Linux, no VST, no cloud.
-- One DSP path for live and file modes. No duplicate processing.
-- Fully offline at runtime. No telemetry, no network.
-- User asked for professional quality; the core is a channel vocoder
-  band filterbank plus pitch/formant/filter post chain. A phase-vocoder
-  FFT path (`rustfft`) is deferred until listening tests show it is needed.
-
-## Resolved technical decisions
-
-| Decision | Choice | Source |
-|---|---|---|
-| Language | Rust 1.99.1, edition 2021 | `rustc --version` on this machine |
-| Workspace | Cargo workspace, 3 crates | Shared DSP core avoids duplication |
-| DSP crate | `voxforge-dsp` lib, no audio deps | Testable without hardware |
-| Audio backend | `cpal` 0.18.2 | `cargo search cpal` (checked 2026-11-28) |
-| CLI parser | `clap` 4.6.10 | `cargo search clap` (checked 2026-11-28) |
-| GUI | `eframe` 0.37.0 + `egui` 0.37.0 | `cargo search egui/eframe` (checked 2026-11-28) |
-| WAV input/output | `hound` 3.5.1 | `cargo search hound` (checked 2026-11-28) |
-| Preset serde | `serde` 1.0.229 + `serde_json` 1.x | `cargo search serde`; JSON is human-readable |
-| License | MIT | Public repo; `Cargo.toml` carries it |
-| CI | GitHub Actions, Windows runner | Matches Windows-only brief |
-| FFT | Deferred | Channel vocoder covers pro talkbox first; add `rustfft` 6.4.1 only if presets need it |
-
-All versions are pinned in `Cargo.toml` and locked in `Cargo.lock`.
-"Latest" is never used directly.
+How the confirmed [`PROJECT_BRIEF.md`](./PROJECT_BRIEF.md) is delivered. Update
+this file when scope, stack or gates change. Release history is in
+[`CHANGELOG.md`](./CHANGELOG.md).
 
 ## Architecture
 
 ```text
-voxforge-dsp    pure DSP: presets, channel filterbank, fx chain, WAV types
-voxforge-cli    clap + hound: `voxforge-cli file --preset robot in.wav out.wav`
-voxforge-gui    eframe/egui + cpal: preset buttons, sliders, live monitor
+voxforge-dsp    voice engine, effects, voice files, WAV conversion (no device access)
+voxforge-cli    command line over voxforge-dsp
+voxforge-gui    studio app: audio devices, MIDI, OSC, library, recording
 ```
 
-Data flow: input samples (f32) -> `dsp::process_block` -> output samples.
-Live mode pulls blocks from CPAL; file mode reads a WAV, processes in
-chunks, writes a WAV. Presets are JSON files loaded by both binaries.
+Live audio and file conversion both call `voxforge_dsp::Vocoder::process_block`.
+There is one processing path.
 
-## Milestones
+### Signal path
 
-### M1 — DSP core and CLI (file processing)
+```text
+microphone → input gain → noise gate → rumble filter
+           → engine (one of four)
+           → ring mod → drive → bit crush → EQ and band limits → compressor → chorus
+           → dry mix → echo → reverb → output gain → key gate → soft limiter
+```
 
-- Goal: presets are audibly correct and files process without hardware.
-- Scope: `crates/dsp` (preset struct, 12-band channel vocoder with envelope
-  following, pitch shift, formant filter, distortion, chorus, dry/wet mix),
-  8 presets (robot, alien, monster, batman, cowboy, deep-monster, clean,
-  singing), `crates/cli` WAV round-trip.
-- Files: `Cargo.toml`, `crates/dsp/**`, `crates/cli/**`, preset JSONs.
-- Steps: define `Preset` fields and defaults; implement band filterbank
-  with biquad lowpasses, per-band gain from input envelope, carrier from
-  a sawtooth plus noise mix; add post FX in fixed order; CLI flags
-  `--preset`, `--input`, `--output`, `--list-presets`.
-- Acceptance: synthetic sine input produces bounded output; each preset
-  loads and processes without panic; CLI writes a valid WAV.
-- Tests/red drills: unit tests per stage; red drill corrupts one preset
-  JSON field and asserts CLI reports an error instead of silently using a
-  default. Green-red-green evidence recorded below.
-- Gates: `cargo fmt --check`, `cargo clippy -- -D warnings` (pedantic),
-  `cargo test`, `cargo machete`.
-- Docs/security/perf: README CLI section; no new deps beyond the table;
-  file path is user-supplied, no privileged access.
+| Engine | What it does | Added delay at 48 kHz |
+|---|---|---|
+| `morph` | Transforms the performer's own voice (pitch-synchronous overlap-add) | 21 to 41 ms, by formant |
+| `vocal` | The performer's voice with effects only | none |
+| `tracked` | Synthetic carrier that follows the performer's pitch | 21 ms |
+| `vocoder` | Synthetic carrier at a fixed pitch | 21 ms |
 
-### M2 — GUI and live mic
+### Voice transformer (`psola.rs`, `pitch.rs`)
 
-- Goal: one-click live voice changing under 50 ms.
-- Scope: `crates/gui` — preset list, custom sliders, device picker, live
-  start/stop, input level meter. CPAL duplex stream for monitor mode.
-- Files: `crates/gui/**`, shared preset loader from M1.
-- Steps: reuse `dsp::process_block` unchanged from M1; wire sliders to a
-  live `Preset` clone via `Arc<RwLock<Preset>>`; measure block latency.
-- Acceptance: speak to hear robot voice with no visible delay; preset
-  switch is a single click; stop stream releases the device.
-- Tests/red drills: tab-order and contrast manual check; red drill feeds
-  NaN input and asserts the guard mutes rather than squealing.
-- Gates: same as M1 plus manual listening log in this file.
-- Docs: README GUI section; no telemetry.
+- A YIN analysis on a band-limited copy of the voice, decimated to about
+  8 kHz, reports the period and whether the sound is voiced every 4 ms.
+- Pitch marks are placed one period apart and aligned to where the waveform
+  repeats. Consonants and silence get marks every 4 ms.
+- Each mark yields a two-period grain. Grain spacing sets the pitch. Grain
+  playback speed sets the formant. With neutral settings the output equals
+  the input after the stated delay, which a test asserts.
+- Voicing is detected about 15 ms late. Marks placed in that window and not
+  yet used are laid out again, so word onsets are shifted with the rest.
+- Held notes replace the pitch target. Each held note is one stream of
+  grains, up to eight.
+- Whisper comes from the spectral engine driven by noise, delayed to line up.
 
-### M3 — Polish, CI, and release prep
+### Voices as data
 
-- Goal: public-ready 0.1.0 beta.
-- Scope: GitHub Actions workflow, `deny.toml`, Dependabot, release notes,
-  icon, `CHANGELOG.md` entry. No new features.
-- Files: `.github/workflows/ci.yml`, `.github/dependabot.yml`, `deny.toml`,
-  `README.md`, `CHANGELOG.md`.
-- Steps: run all gates green; build release binaries; publish GitHub
-  release with checksums.
-- Acceptance: CI is green on `main`; release artifacts download and run.
-- Tests/red drills: clippy failure drill (temporary misuse, then restore);
-  gitleaks canary removed immediately.
-- Gates: all Phase 2 gates below.
+Every JSON file in `presets/` is embedded by `crates/dsp/build.rs`. A voice
+carries its own title, description, color and library section. The studio,
+the command line and `tools/make_touchosc.py` all read the same files.
+`param.rs` is the single table of control names and ranges used by
+validation, sliders, MIDI assignments, OSC and `--set`.
+
+### Live audio (`crates/gui/src/audio.rs`)
+
+The capture callback runs the voice and pushes samples into lock-free ring
+buffers: one per playback device, and one for the recorder. Each playback
+callback resamples from its buffer to the device rate with a small clock
+correction and keeps a 30 ms reserve. The demo voice is produced by a paced
+thread through the same sinks. Late buffers are counted, never raised as
+errors. The recorder drains its buffer on its own thread.
+
+### MIDI (`crates/gui/src/midi.rs`, `mapping.rs`)
+
+The driver callback updates atomics for held notes and bend, read by the
+audio thread, and sends knob, pad and program events over a channel to the
+studio. The callback is wrapped so a panic cannot unwind into the operating
+system. Port scanning runs on a background thread.
+
+## Resolved technical decisions
+
+| Decision | Choice | Notes |
+|---|---|---|
+| Language | Rust, edition 2021 | Developed on 1.99.1 |
+| Audio devices | `cpal` 0.18.2 | WASAPI shared mode |
+| Lock-free queue | `rtrb` 0.4.1 | Preallocated |
+| MIDI | `midir` 0.11.2 | WinMM backend |
+| OSC | `rosc` 0.11.4 | Off until connected |
+| GUI | `eframe` and `egui` 0.37.0 | AccessKit for UI Automation |
+| File dialogs | `rfd` 0.18.0 | Native Windows dialogs |
+| WAV | `hound` 3.5.1 | 8 to 32-bit PCM and 32-bit float |
+| FFT | `rustfft` 6.4.1 | Spectral engine only |
+| CLI parser | `clap` 4.6.10 | |
+| Voice files | `serde`, `serde_json` | Unknown fields are ignored, new fields default |
+| Executable icon | `winresource` 0.1.34 | Build dependency |
+| Installer | Inno Setup 6 | Per-user, no administrator prompt |
+| License | MIT | |
+
+All versions are pinned in `Cargo.toml` and locked in `Cargo.lock`.
 
 ## Quality gates
 
 | Gate | Command |
 |---|---|
 | Format | `cargo fmt --all -- --check` |
-| Lint | `cargo clippy --workspace --all-targets -- -D warnings` (pedantic in `Cargo.toml`) |
-| Test (unit) | `cargo test --workspace` |
-| Dead code | `cargo machete` |
-| Security audit | `cargo audit` and `cargo deny check` (or record deferred) |
-| Secrets | `gitleaks detect` (pre-commit and CI) |
-| Build (release) | `cargo build --release --workspace` |
+| Lint | `cargo clippy --workspace --all-targets -- -D warnings` (pedantic) |
+| Tests | `cargo test --workspace` |
+| Release build | `cargo build --release --workspace` |
+| Unused dependencies | `cargo machete` |
+| Advisories and licenses | `cargo audit`, `cargo deny check` |
+| Secrets | `gitleaks git --redact` in CI, `gitleaks detect --no-git` locally |
+| TouchOSC layout | `python tools/make_touchosc.py --check` |
+| Installer | `ISCC installer\voxforge.iss` |
 
-`quality` runs format, lint, and test. `quality:ci` adds machete, deny,
-and audit. Pedantic clippy is intentional; per-item `#[allow]` only with
-a reason recorded here.
+CI runs all of them on every push and pull request. The release workflow
+runs on a `v*.*.*` tag, checks the tag against the crate version, and
+publishes the installer, the portable zip and `SHA256SUMS.txt`.
 
-## Red-drill evidence
+### Lint exceptions
 
-| Drill | Intended failure | Restoration | Status |
-|---|---|---|---|
-| Bad preset JSON | CLI errors, never silent-default | Restore valid JSON, CLI green | Pass 2026-11-28: out-of-range pitch and malformed JSON both exited 1 with clear errors; valid preset restored to exit 0 |
-| NaN / Inf input | Output muted, no squeal | Valid input, output nominal | Pass 2026-11-28: `nan_input_is_muted_not_propagated` green |
-| Clippy misuse | `cargo clippy` fails non-zero | Fix lint, clippy green | Pass 2026-11-28: pedantic lints failed first, fixed, now green with `-D warnings` |
-| Gitleaks canary | Secret reported | Delete canary, scan clean | Pass 2026-11-28: `AKIA…` canary found (exit 1), removed, clean (exit 0). Note: `gitleaks detect --no-git` scans `target/` too; CI uses `gitleaks git` full history plus the action |
-| cargo audit | Vulnerabilities fail | Remove vulnerable dep | Pass 2026-11-28: exit 0; 4 unmaintained transitive warnings (ttf-parser, zbus_names, zvariant, zvariant_derive via egui) tracked |
-| cargo deny | Bad license or vuln fails | Fix `deny.toml` | Pass 2026-11-28 after two config fixes: 0.19 schema uses `[advisories] ignore` only (lint keys removed); allow list includes transitive BSL-1.0, OFL-1.1, Ubuntu-font-1.0 |
+Numeric casts in the DSP live in `crates/dsp/src/num.rs`, one helper per
+conversion, each with the range that makes it exact. The remaining
+exceptions name their rule and reason at the operation: device sample rates
+converted to `f32`, PCM sample conversion in `wav.rs` and the recorder, and
+the two-list return type in `mapping.rs`.
 
-Deferred gates (owner: Randy):
+### Known advisories
 
-- Codex Security workflow (`.github/workflows/codex-security.yml`) now
-  pins the reviewed SHA `02c70601a70dde2d1c9c9867d4ead298370890d1`
-  (action-v0.11.0). It still needs the `CODEX_SECURITY_API_KEY` secret
-  before real scans run. See [`GITHUB-SETUP.md`](./GITHUB-SETUP.md).
-- `cargo-machete` 0.10.1 installed 2026-11-28; `cargo machete` reports
-  no unused dependencies (exit 0).
+`cargo audit` reports unmaintained transitive crates pulled in by `egui`
+and `eframe`. They are allowed warnings and are revisited on each `egui`
+update.
 
-## Open non-product questions
+## Verification
 
-- Final GitHub repo URL (owner: Randy, due: at first push).
-- Whether to purchase a Windows codesign certificate (deferred past beta).
+- Unit and integration tests cover the transformer (pitch accuracy, formant
+  preservation, identity, held notes, pitch correction, growl), every effect,
+  every voice file at several sample rates, block-size independence, the
+  MIDI receiver including a fuzz over arbitrary bytes, soft pickup, saved
+  voices and settings, the audio bridge under irregular delivery, and the
+  accessibility tree at two window widths.
+- Measurements on real recordings, the live device checks and the limits
+  of both are in [`docs/verification`](./docs/verification/).
+
+## Open items
+
+- Code signing certificate. Until then SmartScreen asks for confirmation.
+- Brief journey 11 asks for accent and delivery to change from a neutral
+  read. The live transformer does not do that, and no live method does. See
+  the decision ledger in the brief.
+- End-to-end latency through physical devices depends on their buffers and
+  is reported in the verification notes for the test machine only.
+- The Codex Security workflow needs the `CODEX_SECURITY_API_KEY` secret
+  before it scans. See [`GITHUB-SETUP.md`](./GITHUB-SETUP.md).
 
 ## Definition of done
 
-A milestone is complete only when its cert checklist passes: acceptance
-criteria observed, tests and drills green, gates green, docs updated,
-`CHANGELOG.md` entry written, and listening notes filed for audio.
-
-## M2 listening notes
-
-Pending.
+Acceptance criteria observed, tests and gates green, docs and
+`CHANGELOG.md` updated, and measurements filed for audio changes.

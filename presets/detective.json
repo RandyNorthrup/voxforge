@@ -1,0 +1,24 @@
+{
+  "name": "detective",
+  "title": "Detective",
+  "tagline": "Smoky noir",
+  "description": "A hushed, lowered voice on worn film stock.",
+  "category": "people",
+  "color": [
+    168,
+    218,
+    218
+  ],
+  "engine": "morph",
+  "pitch": -2,
+  "formant": 0.95,
+  "contour": 0.75,
+  "breath": 0.14,
+  "growl": 0.2,
+  "low_cut": 140,
+  "high_cut": 5200,
+  "distortion": 0.1,
+  "compression": 0.5,
+  "reverb": 0.14,
+  "room": 0.4
+}

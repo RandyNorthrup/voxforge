@@ -1,0 +1,14 @@
+{
+  "name": "helium",
+  "title": "Helium",
+  "tagline": "Balloon voice",
+  "description": "Only the resonance rises, exactly like breathing helium.",
+  "category": "scenes",
+  "color": [
+    229,
+    160,
+    196
+  ],
+  "engine": "morph",
+  "formant": 1.55
+}

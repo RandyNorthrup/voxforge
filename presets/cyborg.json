@@ -1,0 +1,22 @@
+{
+  "name": "cyborg",
+  "title": "Cyborg",
+  "tagline": "Half human",
+  "description": "Your own voice, flattened and laced with machine hum.",
+  "category": "machines",
+  "color": [
+    170,
+    222,
+    188
+  ],
+  "engine": "morph",
+  "pitch": -2,
+  "contour": 0.3,
+  "ring": 0.3,
+  "ring_hz": 70,
+  "chorus": 0.4,
+  "crush": 0.12,
+  "low_cut": 120,
+  "high_cut": 7000,
+  "compression": 0.5
+}

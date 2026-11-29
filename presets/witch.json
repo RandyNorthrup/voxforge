@@ -1,0 +1,21 @@
+{
+  "name": "witch",
+  "title": "Witch",
+  "tagline": "Cackling crone",
+  "description": "A sharp, creaky, nasal cackle that swoops as you talk.",
+  "category": "creatures",
+  "color": [
+    231,
+    181,
+    227
+  ],
+  "engine": "morph",
+  "pitch": 3,
+  "formant": 1.15,
+  "growl": 0.6,
+  "vibrato": 0.3,
+  "contour": 1.45,
+  "eq_low": -3,
+  "eq_mid": 5,
+  "eq_mid_hz": 2400
+}

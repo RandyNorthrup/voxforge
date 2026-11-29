@@ -1,0 +1,27 @@
+{
+  "name": "ring-announcer",
+  "title": "Ring Announcer",
+  "tagline": "Arena hype",
+  "description": "A big, pushed voice through a ringside PA with arena slapback.",
+  "category": "people",
+  "color": [
+    245,
+    192,
+    151
+  ],
+  "engine": "morph",
+  "pitch": -2.5,
+  "formant": 0.92,
+  "contour": 1.4,
+  "growl": 0.1,
+  "compression": 0.85,
+  "distortion": 0.16,
+  "eq_low": 3,
+  "eq_mid": 3.5,
+  "eq_mid_hz": 2600,
+  "echo": 0.16,
+  "echo_ms": 135,
+  "echo_feedback": 0.28,
+  "reverb": 0.24,
+  "room": 0.88
+}

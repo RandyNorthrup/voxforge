@@ -1,0 +1,22 @@
+{
+  "name": "ringmaster",
+  "title": "Ringmaster",
+  "tagline": "Big-top showman",
+  "description": "A lifted, theatrical voice filling a circus tent.",
+  "category": "people",
+  "color": [
+    173,
+    200,
+    248
+  ],
+  "engine": "morph",
+  "pitch": 2,
+  "formant": 1.02,
+  "contour": 1.45,
+  "distortion": 0.12,
+  "eq_mid": 3,
+  "eq_mid_hz": 2000,
+  "compression": 0.6,
+  "reverb": 0.24,
+  "room": 0.6
+}

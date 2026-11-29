@@ -1,0 +1,20 @@
+{
+  "name": "old-radio",
+  "title": "Old Radio",
+  "tagline": "Newsreel",
+  "description": "A small, crackly speaker from the wireless era.",
+  "category": "scenes",
+  "color": [
+    235,
+    202,
+    144
+  ],
+  "engine": "vocal",
+  "low_cut": 280,
+  "high_cut": 3600,
+  "eq_mid": 4,
+  "eq_mid_hz": 1200,
+  "distortion": 0.35,
+  "crush": 0.06,
+  "compression": 0.8
+}

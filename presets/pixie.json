@@ -1,0 +1,20 @@
+{
+  "name": "pixie",
+  "title": "Pixie",
+  "tagline": "Tiny and sparkling",
+  "description": "A tiny, quick, shimmering voice.",
+  "category": "creatures",
+  "color": [
+    225,
+    188,
+    234
+  ],
+  "engine": "morph",
+  "pitch": 9,
+  "formant": 1.5,
+  "vibrato": 0.18,
+  "chorus": 0.3,
+  "eq_high": 3,
+  "reverb": 0.28,
+  "room": 0.5
+}

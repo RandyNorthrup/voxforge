@@ -1,0 +1,25 @@
+{
+  "name": "synth-choir",
+  "title": "Synth Choir",
+  "tagline": "Harmonic stack",
+  "description": "A moving saw choir follows your melody, or the notes you hold.",
+  "category": "machines",
+  "color": [
+    185,
+    180,
+    242
+  ],
+  "engine": "tracked",
+  "waveform": "saw",
+  "texture": "fifth",
+  "bands": 20,
+  "pitch": -3,
+  "formant": 1.17,
+  "contour": 0.95,
+  "vibrato": 0.28,
+  "band_bias": -0.1,
+  "breath": 0.1,
+  "chorus": 0.65,
+  "distortion": 0.08,
+  "output_gain": 0.92
+}

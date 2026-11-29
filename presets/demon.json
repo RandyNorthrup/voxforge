@@ -1,0 +1,23 @@
+{
+  "name": "demon",
+  "title": "Demon",
+  "tagline": "Two voices at once",
+  "description": "A low voice doubled an octave down, trembling in a hall of fire.",
+  "category": "creatures",
+  "color": [
+    249,
+    172,
+    140
+  ],
+  "engine": "morph",
+  "pitch": -5,
+  "formant": 0.8,
+  "growl": 0.4,
+  "texture": "sub",
+  "ring": 0.12,
+  "ring_hz": 34,
+  "distortion": 0.3,
+  "eq_low": 3,
+  "reverb": 0.25,
+  "room": 0.86
+}

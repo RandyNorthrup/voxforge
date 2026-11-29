@@ -1,0 +1,23 @@
+{
+  "name": "villain",
+  "title": "Villain",
+  "tagline": "Cold and echoing",
+  "description": "A lowered, unhurried voice in a large, dark hall.",
+  "category": "people",
+  "color": [
+    231,
+    181,
+    227
+  ],
+  "engine": "morph",
+  "pitch": -3,
+  "formant": 0.9,
+  "contour": 0.7,
+  "growl": 0.22,
+  "breath": 0.08,
+  "eq_low": 2,
+  "echo": 0.1,
+  "echo_ms": 260,
+  "reverb": 0.32,
+  "room": 0.82
+}

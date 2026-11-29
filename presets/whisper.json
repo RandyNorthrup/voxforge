@@ -1,0 +1,16 @@
+{
+  "name": "whisper",
+  "title": "Whisper",
+  "tagline": "All breath",
+  "description": "Every word turned into a clear whisper.",
+  "category": "people",
+  "color": [
+    185,
+    180,
+    242
+  ],
+  "engine": "morph",
+  "breath": 1.0,
+  "eq_high": 2,
+  "compression": 0.3
+}

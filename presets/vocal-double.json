@@ -1,0 +1,18 @@
+{
+  "name": "vocal-double",
+  "title": "Vocal Double",
+  "tagline": "Two takes at once",
+  "description": "A second, slightly different you singing along.",
+  "category": "studio",
+  "color": [
+    231,
+    181,
+    227
+  ],
+  "engine": "morph",
+  "texture": "double",
+  "eq_high": 1.5,
+  "compression": 0.4,
+  "reverb": 0.1,
+  "room": 0.5
+}

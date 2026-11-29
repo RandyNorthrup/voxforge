@@ -1,1 +1,18 @@
-{"band_bias": 0.6, "bands": 12, "band_gain": 1.0, "carrier_gain": 1.0, "chorus": 0.2, "distortion": 0.7, "dry_mix": 0.1, "formant": 1.0, "name": "robot", "output_gain": 1.0, "pitch": 0.0, "waveform": "square"}
+{
+  "name": "robot",
+  "title": "Robot",
+  "tagline": "Monotone machine",
+  "description": "A locked, metallic monotone with crisp consonants.",
+  "category": "machines",
+  "color": [
+    201,
+    180,
+    255
+  ],
+  "engine": "vocoder",
+  "waveform": "square",
+  "bands": 18,
+  "band_bias": 0.35,
+  "distortion": 0.23,
+  "output_gain": 0.77
+}

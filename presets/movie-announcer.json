@@ -1,0 +1,24 @@
+{
+  "name": "movie-announcer",
+  "title": "Movie Announcer",
+  "tagline": "Trailer voice",
+  "description": "A deep, close, heavily leveled voice for coming-attractions reads.",
+  "category": "people",
+  "color": [
+    176,
+    207,
+    255
+  ],
+  "engine": "morph",
+  "pitch": -4,
+  "formant": 0.88,
+  "contour": 0.8,
+  "growl": 0.18,
+  "eq_low": 6,
+  "eq_mid": -2,
+  "eq_mid_hz": 500,
+  "eq_high": 2.5,
+  "compression": 0.9,
+  "reverb": 0.1,
+  "room": 0.45
+}

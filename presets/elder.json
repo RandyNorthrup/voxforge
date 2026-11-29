@@ -1,0 +1,23 @@
+{
+  "name": "elder",
+  "title": "Elder",
+  "tagline": "Wavering age",
+  "description": "A thinner, creaky voice with an unsteady tremor.",
+  "category": "people",
+  "color": [
+    225,
+    188,
+    234
+  ],
+  "engine": "morph",
+  "pitch": 1.5,
+  "formant": 1.05,
+  "contour": 1.1,
+  "vibrato": 0.5,
+  "growl": 0.32,
+  "breath": 0.18,
+  "eq_low": -4,
+  "eq_mid": 2,
+  "eq_mid_hz": 1800,
+  "eq_high": -2.5
+}

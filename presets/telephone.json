@@ -1,0 +1,19 @@
+{
+  "name": "telephone",
+  "title": "Telephone",
+  "tagline": "On the line",
+  "description": "The narrow band of a phone call.",
+  "category": "scenes",
+  "color": [
+    153,
+    218,
+    230
+  ],
+  "engine": "vocal",
+  "low_cut": 320,
+  "high_cut": 3300,
+  "eq_mid": 3,
+  "eq_mid_hz": 1900,
+  "distortion": 0.12,
+  "compression": 0.5
+}

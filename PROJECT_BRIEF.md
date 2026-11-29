@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | **Confirmed** |
+| Status | **Confirmed**, with 2026-11-29 revisions awaiting owner review (see decision ledger) |
 | Product name | VoxForge |
 | Repository folder | `vocoder` |
 | Product owner | Randy |
@@ -12,23 +12,26 @@
 
 ## Executive contract
 
-- **Problem:** Creators want an easy standalone voice changer with fun
-  character effects (robot, alien, monster, batman, cowboy) plus clean,
-  professional quality for singing and voice-over, in one simple tool.
+- **Problem:** Creators want an easy standalone voice changer that turns
+  their own voice into characters (Batman, cowboy, ring announcer, monster,
+  robot) live, plus clean, professional processing for singing and
+  voice-over, in one simple tool.
 - **Why now:** No single simple tool covers both fun presets and pro
   talkbox-style output without a DAW. Rust gives a single fast binary
   with real-time audio and no runtime dependencies.
-- **First useful release:** 0.1.0 beta — Windows desktop GUI plus CLI,
-  live mic processing and WAV-to-WAV file processing, one-click presets
-  plus custom controls. Not a 1.0 release.
-- **Success measures:** Live path latency under 50 ms on a typical
-  laptop, one-click preset switch with no crash, usable robot/alien/
-  monster voices plus clean Clean and Singing presets.
+- **First useful release:** 0.1.0 beta shipped the synthesizer vocoder.
+  0.2.0 is the first release that changes the performer's real voice:
+  Windows studio app plus CLI, live mic and WAV files, a voice library,
+  custom voices, MIDI, recording and an installer. Not a 1.0 release.
+- **Success measures:** Character voices keep a natural, human sound and
+  stay intelligible. Voice engine delay under 45 ms. One-click voice switch
+  with no crash or dropout. Install without administrator rights.
 - **Non-goals:** macOS/Linux builds, DAW plugin (VST/AU), account or cloud
-  service, mobile app, MIDI pitch tracking, storing mic audio remotely.
-- **Failure conditions:** Crashes during live use, latency too high to
-  feel instant, presets sound broken, or a second hidden processing path
-  that duplicates the core DSP.
+  service, mobile app, storing mic audio remotely.
+- **Failure conditions:** Crashes during live use, character voices that
+  sound like one effect instead of different speakers, latency too high for
+  conversation, or a second hidden processing path that duplicates the core
+  DSP.
 
 ## People
 
@@ -47,18 +50,53 @@
 
 1. Launch GUI, pick a preset, speak into the mic, hear it live.
 2. Open a WAV in CLI, apply a preset, save the processed WAV.
-3. Tweak preset sliders (carriers, pitch, formant, filter, mix), hear
-   the change live, export the WAV.
-4. Save a custom preset to disk and reload it later.
+3. Adjust a voice (pitch, formant, intonation, growl, whisper, EQ, space),
+   hear the change live, record it or convert a WAV.
+4. Save a voice under a name, find it under My voices, and export or
+   import it as a file.
+5. Choose a microphone and send the changed voice to headphones or an
+   installed virtual cable, and optionally to a second device to hear it.
+   Another app records from the cable without changing Windows defaults.
+   The app explains both ends.
+6. People and creature voices transform the performer's own voice. Machine
+   voices may replace it with a synthesizer. Studio vocals keep the natural
+   voice with pitch correction, harmony or effects. A built-in demo voice
+   works without a microphone.
+7. Hold notes and chords on a USB MIDI keyboard or the on-screen piano to set
+   the sung pitch, and release them to return to the performer's pitch. Show
+   held notes, support sustain and pitch bend. Learn a knob for any voice
+   control with soft pickup. Select voices from pads or program changes.
+8. Choose from a library of people, creatures, machines, devices and places,
+   and studio vocals. The library grows by adding voice files. No text or
+   code states how many voices there are. Keep every voice name from 0.1.0.
+9. Optionally connect a TouchOSC control surface on localhost or a private
+   network. Select voices, control formant and drive with an XY pad, and
+   receive meter values. The user explicitly enables the control port.
+10. Use WCAG 2.2 AA criteria applicable to desktop software through WCAG2ICT
+    guidance. Verify control semantics through AccessKit and Windows UI
+    Automation, plus keyboard access, contrast, target size and reflow.
+11. Human characters sound like a different person, not an effect. Each one
+    is defined by what the listener should hear: Cowboy is lower and dusty
+    with a nasal twang and a wide, lazy intonation. Batman is a low, close
+    growl with a whispered edge and held-back intonation. Ring Announcer is a
+    big, pushed voice through an arena PA. Movie Announcer is deep, close and
+    heavily leveled. 0.2.0 delivers the sound of each character. Changing the
+    accent, wording or delivery of a neutral read (a Southern drawl, a
+    ring announcer's buildup) is not delivered: it needs the line to be
+    regenerated from text, which cannot run live. That target is recorded as
+    open in the decision ledger.
 
-- Must-have for 0.1.0: GUI preset browser, live mic monitor, WAV import/
-  export, 6 fun presets (robot, alien, monster, batman, cowboy plus one
-  deep monster variant as needed) and 2 pro presets (Clean, Singing),
-  custom sliders with save/load.
-- Later: macOS/Linux, VST plugin, preset sharing, MIDI, 1.0 polish.
-- Inputs/outputs: mic or mono/stereo WAV in; processed WAV out.
-- Offline: works fully offline. No network at runtime.
-- Migration/compatibility: none. Greenfield, no existing users or files.
+- Must-have for 0.2.0: voice library with search, live transformer, voice
+  controls with named saves, import and export, recording and WAV conversion,
+  virtual-cable routing with monitoring, MIDI notes, knobs and pads, an
+  installer and a portable zip.
+- Later: macOS/Linux, VST plugin, global hotkeys, a soundboard, 1.0 polish.
+- Inputs/outputs: microphone, local demo or mono/stereo PCM WAV, with optional MIDI control. Output goes to a playback endpoint or a processed WAV.
+- Offline: audio, MIDI and WAV processing work fully offline. Optional
+  OSC carries numeric control data and preset selection only.
+- Compatibility: retain every 0.1.0 preset name, CLI flag and voice file
+  field. Older voice files load, with new fields at neutral defaults. The
+  sound of a 0.1.0 name may change when it becomes a real voice change.
 - Canonical plans: this brief plus `PLAN.md`. No external requirement IDs.
 
 ## Experience and brand
@@ -67,7 +105,7 @@
   feel instant; pro presets feel clean.
 - References: classic talkbox and vocoder effects for the pro side;
   immediate one-click character voices for the fun side.
-- Existing brand assets: none. Any logo or icon is new work, owner Randy.
+- Brand assets: repository banner and studio spectrum illustrations.
 - Colors/typography: simple dark studio theme, large preset buttons,
   system font. Tokens recorded in `PLAN.md` when the UI is built.
 - Accessibility target: keyboard-operable presets and sliders, visible
@@ -90,9 +128,10 @@
 
 - Distribution: open-source public repository with GitHub releases.
   Users run `cargo build --release` or download a release zip.
-- Install/update/rollback/uninstall: build from source or unzip. No
-  installer for 0.1.0. Rollback means using an earlier release. No auto-
-  update.
+- Install/update/rollback/uninstall: per-user installer with no
+  administrator prompt, or a portable zip, or build from source. Update by
+  installing a newer release. Rollback means installing an earlier release.
+  Uninstall from Windows Settings. No auto-update.
 - Signatures: no code-signing certificate purchased yet. Windows may show
   SmartScreen. N/A for 0.1.0 with reason: solo beta, direct-source build
   is the trusted path.
@@ -117,26 +156,30 @@
 
 - Style: Rust workspace with a shared DSP core library, plus a GUI
   binary and a CLI binary. One processing path for live and file modes.
-- Reuse/extension: greenfield. No existing code to reuse.
-- New work: DSP core (channel vocoder band filterbank plus pitch,
-  formant, and filter chain), audio I/O, GUI, CLI, preset files.
+- Reuse/extension: both binaries share the Vocoder processor and the voice
+  files in `presets/`.
+- DSP core: a pitch-synchronous voice transformer for natural voices, a
+  spectral vocoder for synthetic ones, and one effects chain after both.
 - Public contracts: preset file format is internal for 0.1.0. CLI flags
   are the public contract. No versioned API promise until 1.0.
-- Integrations: local audio devices only. No network, no cloud APIs.
+- Integrations: local audio and MIDI endpoints, optional explicitly enabled
+  OSC control over UDP. Audio stays on the machine.
 - Scale: one voice, one stream. Upper bound is a few minutes of audio
   per file. No concurrency targets.
 - Build-versus-buy: hand-rolled DSP to keep a single binary and avoid a
   heavy audio framework. CPAL for audio devices, clap for CLI, egui for
   GUI are standard choices, pinned in `PLAN.md`.
-- Selected stack: Rust 1.99.1, CPAL 0.16.x, clap 4.x, egui 0.31.x
+- Selected stack: Rust 1.99.1, CPAL 0.18.x, clap 4.x, egui 0.37.x
   (exact versions verified in `PLAN.md`). No rejected alternative
   recorded — see plan.
 
 ## Quality and reliability contract
 
-- Acceptance: each journey above works without crash; live latency
-  under 50 ms; presets are audibly distinct; Clean preset keeps speech
-  intelligible; Singing preset tracks vowels without artifacts.
+- Acceptance: each journey above works without crash; voice engine delay
+  under 45 ms; voices are measurably distinct; character voices land on
+  their pitch and formant targets on real speech and stay recognizable to a
+  speech recognizer; Clean keeps the natural voice; Singing keeps the sung
+  note.
 - Test levels: unit tests for DSP math and preset loading, integration
   tests for WAV round-trip with synthetic input, manual listening checks
   logged in `PLAN.md` (no golden audio fixtures for beta).
@@ -144,8 +187,8 @@
   evidence in `PLAN.md`. Safe environment is this Windows machine.
 - Accessibility/visual checks: keyboard focus order and contrast checked
   at the GUI milestone.
-- Performance budgets: 48 kHz mono real-time under 50 ms end-to-end;
-  file processing faster than real time.
+- Performance budgets: voice engine delay under 45 ms at 48 kHz plus a
+  30 ms playback reserve; file processing faster than real time.
 - Availability/durability: local app. No uptime target. Graceful failure:
   show an error if no audio device exists; never crash on bad WAV input.
 
@@ -197,6 +240,11 @@
 | GUI toolkit | Assumed | egui/eframe | Simple immediate-mode GUI for preset buttons and sliders; reversible | Randy | At plan | None |
 | Audio backend | Assumed | CPAL | Cross-platform device I/O, small footprint | Randy | At plan | None |
 | Signing | N/A | No signing for beta | No certificate; direct build is trusted path | Randy | — | SmartScreen warning |
+| Voice engine | Revised 2026-11-29 | Transform the real voice for people and creatures; keep the synthesizer for machines | Owner report: characters sounded like one effect. Measured on the owner's recordings in `docs/verification` | Randy | Review | None |
+| Voice count | Revised 2026-11-29 | Never state or test a number of voices | Owner: the number is not the point and the library will grow | Randy | Review | None |
+| Clean and Singing | Revised 2026-11-29 | Natural voice with studio processing; the old synthesized sound is the Talkbox voice | The brief asks for clean, professional vocals | Randy | Review | Changes the sound of two 0.1.0 names |
+| Accent and delivery change | Open | Not in 0.2.0 | Needs speech-to-text and regenerated speech, seconds per line, not live. A live neural timbre converter is a possible middle step and needs a decision on model size, hardware and voice licensing | Randy | Decide | Journey 11 partly open |
+| Latency measure | Revised 2026-11-29 | Engine delay under 45 ms plus a 30 ms reserve, replacing 50 ms end to end | Formant-preserving shifting needs two pitch periods of audio; the reserve stopped buffer errors | Randy | Review | None |
 
 ## Readiness confirmation
 
@@ -212,3 +260,6 @@
 - [x] Owner confirms this brief as correct.
 
 **Confirmation:** Randy, 2026-11-28 — confirmed as written (GUI + CLI beta).
+
+**Revisions:** 2026-11-29, for the 0.2.0 voice transformer. Each revised or
+open decision is marked in the ledger above and awaits owner review.

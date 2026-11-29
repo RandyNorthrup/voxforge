@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-Only the latest `0.1.x` beta is supported. Report issues against `main`
-or the newest release.
+Only the latest release is supported. Report issues against `main` or
+the newest release.
 
 ## Reporting a vulnerability
 
@@ -17,8 +17,12 @@ maintainer by reopening the advisory.
 
 ## Scope notes
 
-VoxForge is a local-only desktop app: microphone audio and WAV files never
-leave the device. No telemetry, no accounts, no network at runtime.
-Threat surface is local file parsing (preset JSON, WAV headers) and
-audio-device streams; malformed input must error, never crash or silently
-fall back to defaults.
+Microphone audio and WAV files stay on the device. OSC is off by default. When enabled, its UDP control socket accepts commands from the configured controller IP on a private network or localhost and returns numerical levels. Use a trusted network. There are no accounts or telemetry.
+Threat surface is local file parsing (voice JSON, settings, WAV headers),
+MIDI input, the optional OSC socket and audio-device streams. Malformed
+input must produce an error, never a crash or a silent fallback to
+defaults. Imported voice names are restricted to lowercase letters, digits,
+hyphens and underscores before they are used as file names.
+
+Release downloads are not code-signed. Verify them against the
+`SHA256SUMS.txt` published with each release.

@@ -1,0 +1,23 @@
+{
+  "name": "herald",
+  "title": "Herald",
+  "tagline": "Town crier",
+  "description": "A bright, projected voice ringing off stone walls.",
+  "category": "people",
+  "color": [
+    242,
+    186,
+    146
+  ],
+  "engine": "morph",
+  "pitch": 1,
+  "formant": 1.03,
+  "contour": 1.3,
+  "eq_mid": 4,
+  "eq_mid_hz": 2200,
+  "compression": 0.6,
+  "echo": 0.08,
+  "echo_ms": 210,
+  "reverb": 0.34,
+  "room": 0.75
+}

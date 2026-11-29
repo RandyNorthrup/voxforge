@@ -1,0 +1,20 @@
+{
+  "name": "broadcast",
+  "title": "Broadcast",
+  "tagline": "Radio host",
+  "description": "A big, warm, heavily leveled on-air voice.",
+  "category": "studio",
+  "color": [
+    245,
+    192,
+    151
+  ],
+  "engine": "vocal",
+  "low_cut": 70,
+  "eq_low": 5,
+  "eq_mid": -2,
+  "eq_mid_hz": 400,
+  "eq_high": 4,
+  "distortion": 0.06,
+  "compression": 0.9
+}

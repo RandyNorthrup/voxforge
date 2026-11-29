@@ -1,0 +1,19 @@
+{
+  "name": "voiceover",
+  "title": "Voiceover",
+  "tagline": "Clear narration",
+  "description": "Close, even narration with added clarity.",
+  "category": "studio",
+  "color": [
+    170,
+    222,
+    188
+  ],
+  "engine": "vocal",
+  "low_cut": 80,
+  "eq_low": 2,
+  "eq_mid": -2,
+  "eq_mid_hz": 350,
+  "eq_high": 3,
+  "compression": 0.6
+}

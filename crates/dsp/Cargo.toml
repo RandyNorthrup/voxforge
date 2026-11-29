@@ -1,13 +1,15 @@
 [package]
 name = "voxforge-dsp"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
-description = "VoxForge DSP core: presets and channel vocoder processing"
+description = "VoxForge DSP core: voices, the live voice transformer and its effects"
 
 [dependencies]
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0"
+hound = "=3.5.1"
+rustfft = "=6.4.1"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
 
 [lints]
 workspace = true

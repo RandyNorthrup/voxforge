@@ -1,0 +1,17 @@
+{
+  "name": "talkbox",
+  "title": "Talkbox",
+  "tagline": "Classic talkbox",
+  "description": "A clear, fully synthesized talkbox. Hold notes to play it like a keyboard.",
+  "category": "machines",
+  "color": [
+    153,
+    218,
+    230
+  ],
+  "engine": "vocoder",
+  "waveform": "saw",
+  "bands": 24,
+  "band_bias": 0.2,
+  "output_gain": 0.83
+}

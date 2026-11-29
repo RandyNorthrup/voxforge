@@ -1,0 +1,19 @@
+{
+  "name": "cave",
+  "title": "Cave",
+  "tagline": "Deep echo",
+  "description": "Distinct echoes rolling away into rock.",
+  "category": "scenes",
+  "color": [
+    168,
+    218,
+    218
+  ],
+  "engine": "vocal",
+  "eq_high": -3,
+  "echo": 0.25,
+  "echo_ms": 290,
+  "echo_feedback": 0.42,
+  "reverb": 0.3,
+  "room": 0.8
+}

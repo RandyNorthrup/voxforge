@@ -1,0 +1,16 @@
+{
+  "name": "chipmunk",
+  "title": "Chipmunk",
+  "tagline": "Sped-up squeak",
+  "description": "The classic sped-up tape squeak.",
+  "category": "creatures",
+  "color": [
+    245,
+    192,
+    151
+  ],
+  "engine": "morph",
+  "pitch": 8,
+  "formant": 1.6,
+  "contour": 1.2
+}

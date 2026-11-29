@@ -10,6 +10,11 @@ point here instead of duplicating policy.
 - Extend the canonical implementation. Never create a second helper,
   processing path, preset loader, config, or doc for the same role under a
   different name. Live and file modes share `voxforge-dsp::Vocoder`.
+- Voices are data. A voice is one JSON file in `presets/`, embedded at
+  build time. Control names and ranges live in `crates/dsp/src/param.rs`.
+  Never hard-code a list of voices or the number of voices in code, tests,
+  UI text or docs. After adding or renaming a voice, run
+  `python tools/make_touchosc.py`.
 - When replacing something, migrate every consumer and test, and remove
   the superseded path only when safe.
 
@@ -34,8 +39,9 @@ point here instead of duplicating policy.
 - Required gates before declaring work done:
   `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo test --workspace`, `cargo build --release --workspace`,
-  `cargo audit`, `cargo deny check`, `gitleaks detect --no-git --verbose`,
-  and `cargo machete` once installed.
+  `cargo audit`, `cargo deny check`, `cargo machete`,
+  `python tools/make_touchosc.py --check`, and
+  `gitleaks detect --no-git --verbose`.
 - Never claim passing tests from zero discovery or stale builds.
 
 ## Security
@@ -44,6 +50,8 @@ point here instead of duplicating policy.
   `.gitignore`; `.env.example` documents every required variable with zero
   real values.
 - Audio and WAV data never leave the device. No telemetry.
+- Recordings of real people used for measurement stay outside the
+  repository and its release archives.
 
 ## Docs and planning
 

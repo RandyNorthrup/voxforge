@@ -1,0 +1,22 @@
+{
+  "name": "stadium",
+  "title": "Stadium",
+  "tagline": "Public address",
+  "description": "An announcement bouncing around the stands.",
+  "category": "scenes",
+  "color": [
+    162,
+    186,
+    231
+  ],
+  "engine": "vocal",
+  "low_cut": 150,
+  "eq_mid": 3,
+  "eq_mid_hz": 2400,
+  "compression": 0.7,
+  "echo": 0.22,
+  "echo_ms": 190,
+  "echo_feedback": 0.35,
+  "reverb": 0.28,
+  "room": 0.92
+}

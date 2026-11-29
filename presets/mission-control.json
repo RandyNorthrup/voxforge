@@ -1,0 +1,20 @@
+{
+  "name": "mission-control",
+  "title": "Mission Control",
+  "tagline": "Radio comms",
+  "description": "Narrow, compressed radio speech with a little grit.",
+  "category": "scenes",
+  "color": [
+    176,
+    225,
+    152
+  ],
+  "engine": "vocal",
+  "low_cut": 420,
+  "high_cut": 2900,
+  "eq_mid": 4,
+  "eq_mid_hz": 1700,
+  "distortion": 0.32,
+  "crush": 0.1,
+  "compression": 0.85
+}

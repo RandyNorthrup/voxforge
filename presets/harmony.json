@@ -1,0 +1,18 @@
+{
+  "name": "harmony",
+  "title": "Harmony",
+  "tagline": "A fifth above",
+  "description": "A second voice a fifth above everything you sing.",
+  "category": "studio",
+  "color": [
+    153,
+    224,
+    203
+  ],
+  "engine": "morph",
+  "texture": "fifth",
+  "tune": 0.5,
+  "compression": 0.4,
+  "reverb": 0.18,
+  "room": 0.55
+}
