@@ -29,12 +29,12 @@ scale that best maps the input's LPC envelope onto the output's.
 
 | Voice | Pitch target | Pitch measured | Spread | Formant target | Formant measured | Periodicity in → out |
 |---|---:|---:|---|---:|---:|---|
-| deeper-voice | −3.50 st | −3.48 st | −3.59 to −3.28 | ×0.87 | ×0.87 | 0.87 → 0.86 |
-| deeper-voice, formant reset to 1 | −3.50 st | −3.47 st | −3.59 to −3.23 | ×1.00 | ×1.00 | 0.87 → 0.86 |
-| higher-voice | +5.50 st | +5.54 st | +5.32 to +5.72 | ×1.20 | ×1.20 | 0.87 → 0.88 |
-| giant | −7.00 st | −6.81 st | −7.27 to −6.08 | ×0.72 | ×0.75 | 0.87 → 0.78 |
-| helium | 0 st | +0.01 st | −0.23 to +0.19 | ×1.55 | ×1.56 | 0.87 → 0.83 |
-| batman | −4.50 st, intonation ×0.6 | −3.76 st | −5.19 to −2.73 | ×0.86 | ×0.87 | 0.87 → 0.74 |
+| deeper-voice | −3.50 st | −3.48 st | −3.60 to −3.28 | ×0.87 | ×0.87 | 0.87 → 0.86 |
+| deeper-voice, formant reset to 1 | −3.50 st | −3.47 st | −3.62 to −3.25 | ×1.00 | ×1.00 | 0.87 → 0.86 |
+| higher-voice | +5.50 st | +5.54 st | +5.33 to +5.74 | ×1.20 | ×1.20 | 0.87 → 0.89 |
+| giant | −7.00 st | −6.86 st | −7.21 to −6.51 | ×0.72 | ×0.73 | 0.87 → 0.83 |
+| helium | 0 st | +0.01 st | −0.07 to +0.13 | ×1.55 | ×1.56 | 0.87 → 0.86 |
+| batman | −4.50 st, intonation ×0.6 | −3.82 st | −5.31 to −2.77 | ×0.86 | ×0.87 | 0.87 → 0.73 |
 
 Batman and Giant narrow or reshape intonation on purpose, which widens the
 spread around the target. Growl lowers periodicity by design.
