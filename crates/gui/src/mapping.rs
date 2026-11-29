@@ -269,26 +269,42 @@ impl Mapping {
                 Event::Control { number, value } => changed |= self.knob(number, value, voice),
                 Event::Pad { note } => {
                     if let Some(name) = self.trigger(Trigger::Pad(note), voice) {
-                        pick = library.iter().find(|v| v.name == name).cloned();
-                        if pick.is_none() {
-                            self.status =
-                                format!("The voice “{name}” for this pad no longer exists.");
-                        }
+                        pick = self.find(&name, library).or(pick);
                     }
                 }
                 Event::Program { number } => {
                     // An assigned program wins. Otherwise programs walk the library in order.
-                    pick = match self.trigger(Trigger::Program(number), voice) {
-                        Some(name) => library.iter().find(|v| v.name == name).cloned(),
-                        None if self.learning.is_none() && !self.has_program(number) => {
-                            library.get(usize::from(number)).cloned()
-                        }
-                        None => None,
+                    let assigned = self.has_program(number);
+                    let next = match self.trigger(Trigger::Program(number), voice) {
+                        Some(name) => self.find(&name, library),
+                        None if assigned || self.has_program(number) => None,
+                        None => library.get(usize::from(number)).cloned(),
                     };
+                    pick = next.or(pick);
                 }
             }
         }
         (changed, pick)
+    }
+
+    /// The assigned voice, or a note in the status line when it is gone.
+    fn find(&mut self, name: &str, library: &[Preset]) -> Option<Preset> {
+        let found = library.iter().find(|v| v.name == name).cloned();
+        if found.is_none() {
+            self.status = format!("The voice “{name}” assigned here no longer exists.");
+        }
+        found
+    }
+
+    /// Drop pad and program assignments that point at a deleted voice.
+    pub fn forget(&mut self, name: &str) {
+        let before = self.voices.len();
+        self.voices.retain(|(_, voice)| voice != name);
+        if self.voices.len() != before {
+            if let Err(e) = self.save() {
+                self.status = format!("Cannot save MIDI assignments: {e}");
+            }
+        }
     }
 
     fn has_program(&self, program: u8) -> bool {
@@ -457,6 +473,27 @@ mod tests {
         m.apply(&[Event::Program { number: 2 }], &mut other, library);
         let (_, pick) = m.apply(&[Event::Program { number: 2 }], &mut current, library);
         assert_eq!(pick.expect("assigned program").name, "robot");
+    }
+
+    #[test]
+    fn a_deleted_voice_is_reported_and_its_assignments_can_be_forgotten() {
+        let library = Preset::all();
+        let mut m = mapping();
+        let mut current = Preset::by_name("cowboy").expect("factory voice");
+        m.voices = vec![
+            (Trigger::Pad(36), String::from("robot")),
+            (Trigger::Pad(37), String::from("gone-voice")),
+            (Trigger::Program(4), String::from("gone-voice")),
+        ];
+        // A stale program in the same batch must not cancel a valid pad.
+        let events = [Event::Pad { note: 36 }, Event::Program { number: 4 }];
+        let (_, pick) = m.apply(&events, &mut current, library);
+        assert_eq!(pick.expect("the valid pad still selects").name, "robot");
+        assert!(m.status.contains("gone-voice"), "{}", m.status);
+        let (_, pick) = m.apply(&[Event::Pad { note: 37 }], &mut current, library);
+        assert!(pick.is_none());
+        m.forget("gone-voice");
+        assert_eq!(m.voices, [(Trigger::Pad(36), String::from("robot"))]);
     }
 
     #[test]

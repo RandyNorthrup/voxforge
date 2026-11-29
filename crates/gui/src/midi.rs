@@ -234,16 +234,12 @@ impl Receiver {
 
 fn scan() -> Result<Vec<(MidiInputPort, String)>, String> {
     let input = MidiInput::new(CLIENT).map_err(|e| e.to_string())?;
-    input
+    // A port that cannot report its name is skipped. The others stay usable.
+    Ok(input
         .ports()
         .into_iter()
-        .map(|port| {
-            input
-                .port_name(&port)
-                .map(|name| (port, name))
-                .map_err(|e| e.to_string())
-        })
-        .collect()
+        .filter_map(|port| input.port_name(&port).ok().map(|name| (port, name)))
+        .collect())
 }
 
 type Ports = Result<Vec<(MidiInputPort, String)>, String>;
@@ -252,6 +248,9 @@ pub struct Midi {
     pub state: Arc<Performance>,
     pub ports: Vec<(MidiInputPort, String)>,
     pub selected: Option<MidiInputPort>,
+    /// Name of the port the performer chose. It outlives a disconnection,
+    /// so the controller is picked up again when it returns.
+    pub wanted: Option<String>,
     connection: Option<MidiInputConnection<Receiver>>,
     pub error: Option<String>,
     sender: mpsc::Sender<Event>,
@@ -267,6 +266,7 @@ impl Default for Midi {
             state: Arc::new(Performance::default()),
             ports: Vec::new(),
             selected: None,
+            wanted: None,
             connection: None,
             error: None,
             sender,
@@ -302,8 +302,13 @@ impl Midi {
                 }
             })
             .map(|(port, _)| port.clone());
+        midi.wanted = preferred.map(str::to_owned);
         if let Some(port) = port {
             midi.select(Some(port));
+            // Remember an automatic pick too, so it reconnects like a chosen one.
+            if midi.wanted.is_none() {
+                midi.wanted = midi.selected_name().map(str::to_owned);
+            }
         }
         let (tx, scans) = mpsc::channel();
         let spawned = std::thread::Builder::new()
@@ -333,7 +338,18 @@ impl Midi {
         self.state.clear_midi();
     }
 
-    pub fn select(&mut self, port: Option<MidiInputPort>) {
+    /// Connect to a port the performer picked, or to none, and remember it.
+    pub fn choose(&mut self, port: Option<MidiInputPort>) {
+        self.wanted = port.as_ref().and_then(|wanted| {
+            self.ports
+                .iter()
+                .find(|(port, _)| port == wanted)
+                .map(|(_, name)| name.clone())
+        });
+        self.select(port);
+    }
+
+    fn select(&mut self, port: Option<MidiInputPort>) {
         self.disconnect();
         self.selected.clone_from(&port);
         self.error = None;
@@ -382,15 +398,23 @@ impl Midi {
                     self.disconnect();
                     self.selected = None;
                     self.error = Some(
-                        "MIDI controller disconnected. Reconnect it and select its input.".into(),
+                        "MIDI controller disconnected. It reconnects when plugged back in.".into(),
                     );
                 }
+                if self.selected.is_none() {
+                    // The chosen controller is back, or was plugged in late.
+                    let back = self
+                        .ports
+                        .iter()
+                        .find(|(_, name)| Some(name) == self.wanted.as_ref())
+                        .map(|(port, _)| port.clone());
+                    if back.is_some() {
+                        self.select(back);
+                    }
+                }
             }
-            Err(e) => {
-                self.disconnect();
-                self.selected = None;
-                self.error = Some(format!("MIDI scan: {e}"));
-            }
+            // One failed scan says nothing about the open connection. Keep it.
+            Err(e) => self.error = Some(format!("MIDI scan: {e}")),
         }
     }
 
@@ -545,6 +569,24 @@ mod tests {
         rx.receive(&[0xb0, 70, 1]);
         rx.receive(&[0x90, 60, 100]);
         assert_eq!(state.velocity(60), 100);
+    }
+
+    #[test]
+    fn a_failed_scan_keeps_the_remembered_controller() {
+        let mut midi = Midi {
+            wanted: Some(String::from("MPK mini 3")),
+            ..Midi::default()
+        };
+        midi.accept(Err(String::from("driver busy")));
+        assert_eq!(midi.wanted.as_deref(), Some("MPK mini 3"));
+        assert!(midi
+            .error
+            .as_deref()
+            .is_some_and(|e| e.contains("driver busy")));
+        // A scan that finds no ports leaves the choice in place for later.
+        midi.accept(Ok(Vec::new()));
+        assert_eq!(midi.wanted.as_deref(), Some("MPK mini 3"));
+        assert!(midi.selected.is_none());
     }
 
     #[test]

@@ -499,6 +499,87 @@ fn a_ten_millisecond_block_stays_inside_its_real_time_budget() {
     }
 }
 
+/// Deterministic pseudo-random numbers for the stress test.
+struct Dice(u64);
+
+impl Dice {
+    fn roll(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+
+    fn below(&mut self, limit: usize) -> usize {
+        usize::try_from(self.roll() % u64::try_from(limit).expect("small limit")).expect("small")
+    }
+
+    fn unit(&mut self) -> f32 {
+        real(self.below(10_001)) / 10_000.0
+    }
+}
+
+#[test]
+fn random_voices_controls_keys_and_block_sizes_never_break_the_audio() {
+    let voices = Preset::all();
+    let mut dice = Dice(0x9E37_79B9_7F4A_7C15);
+    for rate in [16_000.0, 44_100.0, 48_000.0] {
+        let mut processor = Vocoder::new(rate);
+        let mut phase = 0.0_f32;
+        for step in 0..500 {
+            let mut preset = voices[dice.below(voices.len())].clone();
+            // Move a few controls anywhere inside their ranges, as a hand on
+            // a knob or a slider would.
+            for _ in 0..dice.below(6) {
+                let param = crate::param::Param::ALL[dice.below(crate::param::Param::ALL.len())];
+                param.set_normalized(&mut preset, dice.unit());
+            }
+            preset.engine = Engine::ALL[dice.below(Engine::ALL.len())];
+            crate::validate(&preset).expect("controls stay inside their ranges");
+            let mut keys = PlayedKeys {
+                gate: dice.below(4) == 0,
+                bend: i16::try_from(dice.below(16_384)).expect("14 bits") - 8192,
+                ..PlayedKeys::default()
+            };
+            for slot in keys.notes.iter_mut().take(dice.below(POLYPHONY + 1)) {
+                *slot = (
+                    u8::try_from(dice.below(128)).expect("note"),
+                    u8::try_from(dice.below(128)).expect("velocity"),
+                );
+            }
+            processor.set_keys(keys);
+            processor.set_input(Input {
+                gain: 4.0 * dice.unit(),
+                gate: 0.05 * dice.unit(),
+            });
+            // Voiced sound, noise, silence and overloads in turn.
+            let kind = dice.below(5);
+            let hz = 70.0 + 500.0 * dice.unit();
+            let input: Vec<f32> = (0..=dice.below(700))
+                .map(|_| {
+                    phase = (phase + hz / rate).fract();
+                    match kind {
+                        0 => 0.0,
+                        1 => 0.6 * (dice.unit() - 0.5),
+                        2 => 3.0 * (TAU * phase).sin(),
+                        _ => 0.4 * (TAU * phase).sin() + 0.2 * (2.0 * TAU * phase).sin(),
+                    }
+                })
+                .collect();
+            let mut output = vec![0.0; input.len()];
+            processor.process_block(&input, &mut output, &preset, rate);
+            assert!(
+                output.iter().all(|x| x.is_finite() && x.abs() <= 1.0),
+                "step {step} at {rate} Hz with {} produced a bad sample",
+                preset.name
+            );
+            if dice.below(40) == 0 {
+                processor.reset();
+            }
+        }
+    }
+}
+
 #[test]
 fn library_sections_keep_their_engine_families() {
     for preset in Preset::all() {

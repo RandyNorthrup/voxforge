@@ -116,7 +116,7 @@ impl Keyboard {
                 .response
                 .labelled_by(label.id);
             if pick != midi.selected {
-                midi.select(pick);
+                midi.choose(pick);
             }
             if ui
                 .add_enabled(self.base >= OCTAVE, egui::Button::new("Octave −"))
@@ -141,11 +141,7 @@ impl Keyboard {
         if let Some(e) = &midi.error {
             ui.colored_label(Color32::from_rgb(255, 184, 163), e);
             if ui.button("Retry MIDI").clicked() {
-                let wanted = midi.selected.clone();
                 midi.refresh();
-                if wanted.is_some() {
-                    midi.select(wanted);
-                }
             }
         }
         caption(

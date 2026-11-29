@@ -129,7 +129,10 @@ pub struct Live {
     pub bypass: AtomicBool,
     gain: AtomicU32,
     gate: AtomicU32,
+    /// Set by the recorder while it wants audio.
     recording: AtomicBool,
+    /// Tells the recorder to finish its take.
+    stop_take: AtomicBool,
 }
 
 impl Default for Live {
@@ -139,6 +142,7 @@ impl Default for Live {
             gain: AtomicU32::new(1.0_f32.to_bits()),
             gate: AtomicU32::new(0.0_f32.to_bits()),
             recording: AtomicBool::new(false),
+            stop_take: AtomicBool::new(false),
         }
     }
 }
@@ -457,11 +461,26 @@ pub enum Event {
     Notice(String),
 }
 
+/// The thread that feeds the demo voice. Dropping it stops the thread.
+struct DemoThread {
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Drop for DemoThread {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
 pub struct Session {
-    _input: Option<Stream>,
-    _output: Stream,
-    _monitor: Option<Stream>,
-    demo: Option<(Arc<AtomicBool>, JoinHandle<()>)>,
+    input: Option<Stream>,
+    output: Option<Stream>,
+    monitor: Option<Stream>,
+    demo: Option<DemoThread>,
     pub meters: Arc<Meters>,
     /// Processing rate and main playback rate.
     pub rates: (u32, u32),
@@ -601,7 +620,7 @@ fn capture_stream(
     Ok(stream)
 }
 
-fn spawn_demo(mut demo: Demo) -> Result<(Arc<AtomicBool>, JoinHandle<()>), String> {
+fn spawn_demo(mut demo: Demo) -> Result<DemoThread, String> {
     let stop = Arc::new(AtomicBool::new(false));
     let flag = Arc::clone(&stop);
     let thread = std::thread::Builder::new()
@@ -614,7 +633,10 @@ fn spawn_demo(mut demo: Demo) -> Result<(Arc<AtomicBool>, JoinHandle<()>), Strin
             }
         })
         .map_err(|e| format!("Start demo voice: {e}"))?;
-    Ok((stop, thread))
+    Ok(DemoThread {
+        stop,
+        thread: Some(thread),
+    })
 }
 
 /// The devices and shared state a session runs on.
@@ -717,9 +739,9 @@ impl Session {
             stream.play().map_err(|e| format!("Start monitor: {e}"))?;
         }
         Ok(Self {
-            _input: input,
-            _output: output,
-            _monitor: monitor_stream,
+            input,
+            output: Some(output),
+            monitor: monitor_stream,
             demo,
             meters,
             rates: (rate, output_rate),
@@ -745,44 +767,47 @@ impl Session {
 
     /// Start writing the processed voice to a WAV file.
     pub fn record(&self, path: &Path) -> Result<Recording, String> {
-        let mut reader = self
+        let busy = self
             .tape
             .lock()
             .map_err(|_| "Recorder unavailable. Restart the session.")?
-            .take()
-            .ok_or("A recording is already running.")?;
-        // Clear anything left from an earlier take.
-        while reader.pop().is_ok() {}
+            .is_none();
+        if busy {
+            return Err("A recording is already running.".into());
+        }
         let spec = hound::WavSpec {
             channels: 1,
             sample_rate: self.rates.0,
             bits_per_sample: RECORDING_BITS,
             sample_format: hound::SampleFormat::Int,
         };
-        let writer = match hound::WavWriter::create(path, spec) {
-            Ok(writer) => writer,
-            Err(e) => {
-                if let Ok(mut slot) = self.tape.lock() {
-                    *slot = Some(reader);
-                }
-                return Err(format!("Create {}: {e}", path.display()));
-            }
-        };
+        let writer = hound::WavWriter::create(path, spec)
+            .map_err(|e| format!("Create {}: {e}", path.display()))?;
         let live = Arc::clone(&self.live);
         let slot = Arc::clone(&self.tape);
         let target = path.to_path_buf();
-        live.recording.store(true, Ordering::Relaxed);
+        live.stop_take.store(false, Ordering::Relaxed);
+        // The thread takes the reader itself. If the thread cannot start,
+        // the reader stays in place for the next attempt.
         let thread = std::thread::Builder::new()
             .name("voxforge-recorder".into())
             .spawn(move || {
+                let Some(mut reader) = slot.lock().ok().and_then(|mut slot| slot.take()) else {
+                    return Err(String::from("Recorder unavailable. Restart the session."));
+                };
+                // Clear anything left from an earlier take, then start taping.
+                while reader.pop().is_ok() {}
+                live.recording.store(true, Ordering::Relaxed);
                 let result = write_take(writer, &mut reader, &live);
+                live.recording.store(false, Ordering::Relaxed);
                 if let Ok(mut slot) = slot.lock() {
                     *slot = Some(reader);
                 }
                 result
             })
             .map_err(|e| {
-                self.live.recording.store(false, Ordering::Relaxed);
+                // Nothing was recorded. Do not leave an empty file behind.
+                let _ = std::fs::remove_file(path);
                 format!("Start recorder: {e}")
             })?;
         Ok(Recording {
@@ -800,7 +825,9 @@ fn write_take(
 ) -> Result<u32, String> {
     let mut frames = 0_u32;
     loop {
-        let running = live.recording.load(Ordering::Relaxed);
+        // Read the stop request first, then drain, so audio pushed before
+        // the request is always written.
+        let running = !live.stop_take.load(Ordering::Relaxed);
         while let Ok(sample) = reader.pop() {
             #[allow(clippy::cast_possible_truncation)] // Clamped to 16-bit full scale.
             let value = (sample.clamp(-1.0, 1.0) * f32::from(i16::MAX)).round() as i16;
@@ -822,11 +849,13 @@ fn write_take(
 
 impl Drop for Session {
     fn drop(&mut self) {
-        self.live.recording.store(false, Ordering::Relaxed);
-        if let Some((stop, thread)) = self.demo.take() {
-            stop.store(true, Ordering::Relaxed);
-            let _ = thread.join();
-        }
+        // Stop every producer first, so the recorder sees the complete take
+        // when it is told to finish.
+        self.input = None;
+        self.demo = None;
+        self.live.stop_take.store(true, Ordering::Relaxed);
+        self.output = None;
+        self.monitor = None;
     }
 }
 
@@ -845,7 +874,7 @@ impl Recording {
 
     /// Stop and close the file. Returns the number of frames written.
     pub fn finish(mut self) -> Result<u32, String> {
-        self.live.recording.store(false, Ordering::Relaxed);
+        self.live.stop_take.store(true, Ordering::Relaxed);
         self.thread
             .take()
             .ok_or("Recording already finished.")?
@@ -856,7 +885,7 @@ impl Recording {
 
 impl Drop for Recording {
     fn drop(&mut self) {
-        self.live.recording.store(false, Ordering::Relaxed);
+        self.live.stop_take.store(true, Ordering::Relaxed);
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
@@ -1192,7 +1221,8 @@ mod tests {
             sample_format: hound::SampleFormat::Int,
         };
         let writer = hound::WavWriter::create(&path, spec).expect("create take");
-        // The recording flag is already off, so the writer drains and closes.
+        // With the stop already requested, the writer drains and closes.
+        live.stop_take.store(true, Ordering::Relaxed);
         let frames = write_take(writer, &mut rx, &live).expect("write take");
         assert_eq!(frames, 2400);
         let reader = hound::WavReader::open(&path).expect("open take");

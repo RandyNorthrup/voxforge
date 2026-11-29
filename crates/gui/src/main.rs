@@ -169,36 +169,42 @@ impl App {
         });
     }
 
-    /// Write the current choices to disk when they differ from the saved ones.
-    fn remember(&mut self) {
+    /// Record the devices the performer just picked. A device that Windows
+    /// substituted for an unplugged one is never written over the choice.
+    fn remember_devices(&mut self) {
         let name = |list: &[Endpoint], id: &Option<cpal::DeviceId>| {
             list.iter()
                 .find(|d| Some(&d.id) == id.as_ref())
                 .map(|d| d.name.clone())
         };
-        let mut next = self.settings.clone();
-        next.demo = self.source == Some(Source::Demo);
+        self.settings.demo = self.source == Some(Source::Demo);
         if let Some(Source::Mic(id)) = &self.source {
-            next.input = name(&self.devices.inputs, &Some(id.clone())).or(next.input);
+            self.settings.input = name(&self.devices.inputs, &Some(id.clone()));
         }
-        next.output = name(&self.devices.outputs, &self.destination).or(next.output);
-        next.monitor = if self.monitor.is_some() {
-            name(&self.devices.outputs, &self.monitor)
-        } else {
-            None
-        };
-        next.voice = Some(self.voice.name.clone());
-        next.midi = self.midi.selected_name().map(str::to_owned);
-        next.key_gate = self.midi.state.gate.load(Ordering::Relaxed);
-        if next == self.settings {
-            return;
-        }
-        self.settings = next;
+        self.settings.output = name(&self.devices.outputs, &self.destination);
+        self.settings.monitor = name(&self.devices.outputs, &self.monitor);
+        self.save_settings();
+    }
+
+    fn save_settings(&mut self) {
         if let Some(path) = self.store.settings_path() {
             if let Err(e) = self.settings.save(&path) {
                 self.message(Err(e));
             }
         }
+    }
+
+    /// Write the voice and keyboard choices to disk when they changed.
+    fn remember(&mut self) {
+        let mut next = self.settings.clone();
+        next.voice = Some(self.voice.name.clone());
+        next.midi.clone_from(&self.midi.wanted);
+        next.key_gate = self.midi.state.gate.load(Ordering::Relaxed);
+        if next == self.settings {
+            return;
+        }
+        self.settings = next;
+        self.save_settings();
     }
 
     fn refresh(&mut self) {
@@ -449,6 +455,7 @@ impl App {
         let title = self.voice.display_title();
         match self.store.delete(&self.voice.name) {
             Ok(()) => {
+                self.mapping.forget(&self.voice.name);
                 self.rebuild_library();
                 let fallback = self.library[0].clone();
                 self.select(fallback);
@@ -701,6 +708,24 @@ impl App {
     }
 
     fn devices_ui(&mut self, ui: &mut Ui) {
+        let before = (
+            self.source.clone(),
+            self.destination.clone(),
+            self.monitor.clone(),
+        );
+        self.device_pickers(ui);
+        if before
+            != (
+                self.source.clone(),
+                self.destination.clone(),
+                self.monitor.clone(),
+            )
+        {
+            self.remember_devices();
+        }
+    }
+
+    fn device_pickers(&mut self, ui: &mut Ui) {
         let input_text = match &self.source {
             Some(Source::Demo) => DEMO_LABEL,
             Some(Source::Mic(id)) => self
@@ -769,6 +794,7 @@ impl App {
                 self.monitor.clone_from(&self.destination);
             }
             self.destination = Some(id);
+            self.remember_devices();
             self.message(Ok(
                 "In the other app, choose CABLE Output as its microphone.".into(),
             ));
@@ -903,11 +929,7 @@ impl App {
         }
         if changed {
             self.apply_input();
-            if let Some(path) = self.store.settings_path() {
-                if let Err(e) = self.settings.save(&path) {
-                    self.message(Err(e));
-                }
-            }
+            self.save_settings();
         }
     }
 
