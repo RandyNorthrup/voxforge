@@ -1,0 +1,15 @@
+{
+  "name": "octaver",
+  "title": "Octaver",
+  "tagline": "Octave below",
+  "description": "Your voice with a copy one octave down.",
+  "category": "studio",
+  "color": [
+    249,
+    164,
+    128
+  ],
+  "engine": "morph",
+  "texture": "sub",
+  "compression": 0.4
+}

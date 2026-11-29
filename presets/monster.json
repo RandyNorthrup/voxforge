@@ -1,18 +1,19 @@
 {
-  "band_bias": -0.35,
-  "bands": 14,
-  "band_gain": 1.0,
-  "carrier_gain": 1.0,
-  "chorus": 0.0,
-  "distortion": 0.55,
-  "dry_mix": 0,
-  "formant": 0.76,
   "name": "monster",
-  "output_gain": 1.0,
-  "pitch": -7,
-  "waveform": "saw",
-  "texture": "ring",
-  "engine": "tracked",
-  "contour": 0.57,
-  "breath": 0.16
+  "title": "Monster",
+  "tagline": "Low growl",
+  "description": "A big, rough growl from a much larger throat.",
+  "category": "creatures",
+  "color": [
+    249,
+    164,
+    128
+  ],
+  "engine": "morph",
+  "pitch": -6,
+  "formant": 0.76,
+  "growl": 0.7,
+  "distortion": 0.28,
+  "eq_low": 4,
+  "compression": 0.5
 }

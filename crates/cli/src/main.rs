@@ -1,58 +1,98 @@
 use clap::Parser;
 use std::path::PathBuf;
-use voxforge_dsp::{validate, Preset, Vocoder};
+use voxforge_dsp::{validate, wav, Input, Param, PlayedKeys, Preset, POLYPHONY};
 
-/// `VoxForge` CLI: apply a voice preset to a WAV file.
+const DB_PER_DECADE: f32 = 20.0;
+const NOTE_VELOCITY: u8 = 100;
+const MAX_NOTE: u8 = 127;
+
+/// `VoxForge` CLI: change the voice in a WAV file.
 #[derive(Parser, Debug)]
 #[command(name = "voxforge-cli", version, about)]
 struct Cli {
-    /// Built-in preset name. Use --list-presets to see every sound.
+    /// Built-in voice name. Use --list-presets to see every voice.
     #[arg(long)]
     preset: Option<String>,
-    /// Path to a JSON preset file. Use in place of --preset.
+    /// Path to a voice JSON file. Use in place of --preset.
     #[arg(long)]
     preset_file: Option<PathBuf>,
-    /// Input WAV file. Required unless --list-presets.
+    /// Input WAV file: mono or stereo, 8 to 32-bit PCM or 32-bit float.
     #[arg(long)]
     input: Option<PathBuf>,
-    /// Output WAV file. Required unless --list-presets.
+    /// Output WAV file, written in the input's format.
     #[arg(long)]
     output: Option<PathBuf>,
-    /// List built-in presets and exit.
+    /// List built-in voice names and exit.
     #[arg(long)]
     list_presets: bool,
+    /// With --list-presets, also print each voice's section and description.
+    #[arg(long, requires = "list_presets")]
+    details: bool,
+    /// Override a voice control, e.g. --set pitch=-3 --set reverb=0.2.
+    /// Use --list-controls to see every control and its range.
+    #[arg(long = "set", value_name = "CONTROL=VALUE")]
+    overrides: Vec<String>,
+    /// List the voice controls accepted by --set and exit.
+    #[arg(long)]
+    list_controls: bool,
+    /// Hold MIDI notes so the voice sings them, e.g. --notes 57,64.
+    #[arg(long, value_delimiter = ',', value_name = "NOTE")]
+    notes: Vec<u8>,
+    /// Gain applied to the recording before processing, in dB.
+    #[arg(long, default_value_t = 0.0, allow_negative_numbers = true)]
+    input_gain: f32,
+    /// Mute the recording below this level in dBFS, e.g. --gate -45.
+    #[arg(long, allow_negative_numbers = true)]
+    gate: Option<f32>,
 }
 
 fn main() {
     let cli = Cli::parse();
+    match run(&cli) {
+        Ok(Some(message)) => println!("{message}"),
+        Ok(None) => {}
+        Err(message) => {
+            eprintln!("error: {message}");
+            std::process::exit(1);
+        }
+    }
+}
+
+fn run(cli: &Cli) -> Result<Option<String>, String> {
     if cli.list_presets {
         for preset in Preset::all() {
-            println!("{}", preset.name);
+            if cli.details {
+                println!(
+                    "{:<18} {:<17} {} — {}",
+                    preset.name,
+                    preset.category.label(),
+                    preset.display_title(),
+                    preset.description
+                );
+            } else {
+                println!("{}", preset.name);
+            }
         }
-        return;
+        return Ok(None);
     }
-    let preset = match load_preset(&cli) {
-        Ok(preset) => preset,
-        Err(message) => {
-            eprintln!("error: {message}");
-            std::process::exit(1);
+    if cli.list_controls {
+        for param in Param::ALL {
+            let spec = param.spec();
+            println!(
+                "{:<14} {:<17} {} to {}{}",
+                spec.id, spec.label, spec.min, spec.max, spec.unit
+            );
         }
+        return Ok(None);
+    }
+    let preset = load_preset(cli)?;
+    let keys = held_notes(&cli.notes)?;
+    let input = input_settings(cli)?;
+    let (Some(input_path), Some(output_path)) = (&cli.input, &cli.output) else {
+        return Err(String::from("--input and --output are required"));
     };
-    if let Err(message) = validate(&preset).map_err(|error| error.to_string()) {
-        eprintln!("error: invalid preset `{}`: {message}", preset.name);
-        std::process::exit(1);
-    }
-    let (Some(input_path), Some(output_path)) = (cli.input, cli.output) else {
-        eprintln!("error: --input and --output are required");
-        std::process::exit(1);
-    };
-    match process_file(&input_path, &output_path, &preset) {
-        Ok(()) => println!("wrote {}", output_path.display()),
-        Err(message) => {
-            eprintln!("error: {message}");
-            std::process::exit(1);
-        }
-    }
+    wav::convert(input_path, output_path, &preset, input, keys)?;
+    Ok(Some(format!("wrote {}", output_path.display())))
 }
 
 fn load_preset(cli: &Cli) -> Result<Preset, String> {
@@ -61,211 +101,186 @@ fn load_preset(cli: &Cli) -> Result<Preset, String> {
             "--preset and --preset-file cannot be combined",
         ));
     }
-    if let Some(path) = &cli.preset_file {
+    let mut preset = if let Some(path) = &cli.preset_file {
         let text = std::fs::read_to_string(path)
             .map_err(|error| format!("read preset {}: {error}", path.display()))?;
-        let preset: Preset =
-            serde_json::from_str(&text).map_err(|error| format!("parse preset: {error}"))?;
-        return Ok(preset);
-    }
-    let Some(name) = &cli.preset else {
-        return Err(String::from(
-            "missing --preset or --preset-file (or use --list-presets)",
-        ));
-    };
-    Preset::by_name(name).ok_or_else(|| format!("unknown preset: {name}"))
-}
-
-fn process_file(
-    input_path: &PathBuf,
-    output_path: &PathBuf,
-    preset: &Preset,
-) -> Result<(), String> {
-    let mut reader = hound::WavReader::open(input_path)
-        .map_err(|error| format!("open input {}: {error}", input_path.display()))?;
-    let spec = reader.spec();
-    let channels = usize::from(spec.channels);
-    if channels == 0 || channels > 2 {
-        return Err(format!(
-            "unsupported channel count {channels} (mono or stereo only)"
-        ));
-    }
-    if spec.bits_per_sample != 16 || spec.sample_format != hound::SampleFormat::Int {
-        return Err(String::from("Input WAV must be 16-bit PCM."));
-    }
-    if !(8_000..=768_000).contains(&spec.sample_rate) {
-        return Err(String::from(
-            "Input WAV sample rate must be between 8 and 768 kHz.",
-        ));
-    }
-    let samples: Vec<f32> = reader
-        .samples::<i16>()
-        .map(|sample| sample.map(|value| f32::from(value) / f32::from(i16::MAX)))
-        .collect::<Result<Vec<f32>, _>>()
-        .map_err(|error| format!("read samples: {error}"))?;
-    if !samples.len().is_multiple_of(channels) {
-        return Err(String::from("truncated sample data in input WAV"));
-    }
-    #[allow(clippy::cast_precision_loss)] // Sample rates are well under 2^24, exact in f32.
-    let sample_rate = spec.sample_rate as f32;
-    let mut output = vec![0.0; samples.len()];
-    if channels == 1 {
-        render_channel(&samples, &mut output, preset, sample_rate);
+        serde_json::from_str(&text).map_err(|error| format!("parse preset: {error}"))?
     } else {
-        // Stereo: process each channel with its own state, then re-interleave.
-        let frames = samples.len() / 2;
-        let mut left = vec![0.0; frames];
-        let mut right = vec![0.0; frames];
-        let mut left_out = vec![0.0; frames];
-        let mut right_out = vec![0.0; frames];
-        for index in 0..frames {
-            left[index] = samples[index * 2];
-            right[index] = samples[index * 2 + 1];
+        let Some(name) = &cli.preset else {
+            return Err(String::from(
+                "missing --preset or --preset-file (or use --list-presets)",
+            ));
+        };
+        Preset::by_name(name).ok_or_else(|| format!("unknown preset: {name}"))?
+    };
+    for item in &cli.overrides {
+        let (id, text) = item
+            .split_once('=')
+            .ok_or_else(|| format!("--set {item}: use CONTROL=VALUE"))?;
+        let param = Param::from_id(id.trim())
+            .ok_or_else(|| format!("--set {item}: unknown control (see --list-controls)"))?;
+        let value: f32 = text
+            .trim()
+            .parse()
+            .map_err(|_| format!("--set {item}: value is not a number"))?;
+        let spec = param.spec();
+        if !(spec.min..=spec.max).contains(&value) {
+            return Err(format!(
+                "--set {item}: {} takes {} to {}",
+                spec.id, spec.min, spec.max
+            ));
         }
-        render_channel(&left, &mut left_out, preset, sample_rate);
-        render_channel(&right, &mut right_out, preset, sample_rate);
-        for index in 0..frames {
-            output[index * 2] = left_out[index];
-            output[index * 2 + 1] = right_out[index];
-        }
+        param.set(&mut preset, value);
     }
-    let mut writer = hound::WavWriter::create(output_path, spec)
-        .map_err(|error| format!("create output: {error}"))?;
-    for sample in output {
-        let clamped = sample.clamp(-1.0, 1.0);
-        #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
-        // Clamped to full scale before cast.
-        let value = (clamped * f32::from(i16::MAX)) as i16;
-        writer
-            .write_sample(value)
-            .map_err(|error| format!("write sample: {error}"))?;
-    }
-    writer
-        .finalize()
-        .map_err(|error| format!("finalize output: {error}"))?;
-    Ok(())
+    validate(&preset).map_err(|error| format!("invalid preset `{}`: {error}", preset.name))?;
+    Ok(preset)
 }
 
-// Flush the causal window so WAVs retain both the first articulation and
-// the final samples on the original timeline.
-fn render_channel(input: &[f32], output: &mut [f32], preset: &Preset, rate: f32) {
-    let mut v = Vocoder::at_rate(preset.bands, rate);
-    v.process_block(input, output, preset, rate);
-    let delay = Vocoder::latency_frames(preset, rate);
-    if delay == 0 || output.is_empty() {
-        return;
+fn held_notes(notes: &[u8]) -> Result<PlayedKeys, String> {
+    if notes.len() > POLYPHONY {
+        return Err(format!("--notes takes at most {POLYPHONY} notes"));
     }
-    let mut tail = vec![0.0; delay];
-    v.process_block(&vec![0.0; delay], &mut tail, preset, rate);
-    let written = output.len().saturating_sub(delay);
-    let start = delay.saturating_sub(output.len());
-    if written > 0 {
-        output.copy_within(delay.., 0);
+    let mut keys = PlayedKeys::default();
+    for (slot, &note) in keys.notes.iter_mut().zip(notes) {
+        if note > MAX_NOTE {
+            return Err(format!(
+                "--notes {note}: MIDI notes run from 0 to {MAX_NOTE}"
+            ));
+        }
+        *slot = (note, NOTE_VELOCITY);
     }
-    output[written..].copy_from_slice(&tail[start..]);
+    Ok(keys)
+}
+
+fn input_settings(cli: &Cli) -> Result<Input, String> {
+    if !(-60.0..=24.0).contains(&cli.input_gain) {
+        return Err(String::from("--input-gain takes -60 to 24 dB"));
+    }
+    let gate = match cli.gate {
+        None => 0.0,
+        Some(db) if (-90.0..=0.0).contains(&db) => 10.0_f32.powf(db / DB_PER_DECADE),
+        Some(_) => return Err(String::from("--gate takes -90 to 0 dBFS")),
+    };
+    Ok(Input {
+        gain: 10.0_f32.powf(cli.input_gain / DB_PER_DECADE),
+        gate,
+    })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{load_preset, process_file, Cli};
-    use std::path::PathBuf;
-    use voxforge_dsp::Preset;
+    use super::*;
 
-    fn test_paths() -> (PathBuf, PathBuf) {
-        let dir = std::env::temp_dir();
-        let stamp = std::process::id();
-        (
-            dir.join(format!("voxforge-test-in-{stamp}.wav")),
-            dir.join(format!("voxforge-test-out-{stamp}.wav")),
-        )
+    fn cli(args: &[&str]) -> Cli {
+        Cli::try_parse_from(std::iter::once("voxforge-cli").chain(args.iter().copied()))
+            .expect("arguments parse")
     }
 
-    fn write_sine(path: &PathBuf, frames: u32) {
+    fn temp(name: &str) -> PathBuf {
+        std::env::temp_dir().join(format!("voxforge-{}-{name}", std::process::id()))
+    }
+
+    #[test]
+    fn a_file_is_converted_end_to_end() {
         let spec = hound::WavSpec {
             channels: 1,
-            sample_rate: 48000,
+            sample_rate: 48_000,
             bits_per_sample: 16,
             sample_format: hound::SampleFormat::Int,
         };
-        let mut writer = hound::WavWriter::create(path, spec).expect("create test wav");
-        for index in 0..frames {
-            #[allow(clippy::cast_precision_loss)] // Test frame count is small.
-            let phase = std::f32::consts::TAU * 440.0 * index as f32 / 48000.0;
-            #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
-            let sample = (phase.sin() * 0.5 * f32::from(i16::MAX)) as i16;
-            writer.write_sample(sample).expect("write test sample");
+        let (input, output) = (temp("in.wav"), temp("out.wav"));
+        let mut writer = hound::WavWriter::create(&input, spec).expect("create");
+        for index in 0..4800_u16 {
+            let phase = std::f32::consts::TAU * 220.0 * f32::from(index) / 48_000.0;
+            #[allow(clippy::cast_possible_truncation)] // Half of 16-bit full scale.
+            writer
+                .write_sample((phase.sin() * 16_000.0) as i16)
+                .expect("write");
         }
-        writer.finalize().expect("finalize test wav");
+        writer.finalize().expect("finalize");
+        let message = run(&cli(&[
+            "--preset",
+            "alien",
+            "--input",
+            input.to_str().expect("utf-8 path"),
+            "--output",
+            output.to_str().expect("utf-8 path"),
+        ]))
+        .expect("conversion succeeds")
+        .expect("a completion message");
+        assert!(message.starts_with("wrote "));
+        let reader = hound::WavReader::open(&output).expect("open output");
+        assert_eq!(reader.duration(), 4800);
+        assert_eq!(reader.spec(), spec);
+        let error = run(&cli(&["--preset", "alien"])).expect_err("paths are required");
+        assert!(error.contains("--input and --output"));
+        let _ = std::fs::remove_file(&input);
+        let _ = std::fs::remove_file(&output);
     }
 
     #[test]
-    fn wav_compensation_preserves_first_and_last_samples_on_short_and_long_clips() {
-        let preset = Preset {
-            dry_mix: 1.0,
-            ..Preset::neutral()
-        };
-        for size in [1, 17, 1024, 4800] {
-            let mut dry = vec![0.0; size];
-            dry[0] = 0.25;
-            dry[size - 1] = -0.5;
-            let mut wet = vec![0.0; size];
-            super::render_channel(&dry, &mut wet, &preset, 48_000.0);
-            assert!(
-                dry.iter().zip(wet).all(|(a, b)| (a - b).abs() < 1e-6),
-                "WAV timeline shifted at {size} frames"
-            );
-        }
-    }
-
-    #[test]
-    fn rejects_missing_preset() {
-        let cli = Cli {
-            preset: None,
-            preset_file: None,
-            input: None,
-            output: None,
-            list_presets: false,
-        };
-        let error = load_preset(&cli).expect_err("missing preset must fail");
+    fn rejects_missing_unknown_and_combined_presets() {
+        let error = load_preset(&cli(&[])).expect_err("missing preset must fail");
         assert!(error.contains("missing"));
-    }
-
-    #[test]
-    fn rejects_unknown_preset_name() {
-        let cli = Cli {
-            preset: Some(String::from("nope")),
-            preset_file: None,
-            input: None,
-            output: None,
-            list_presets: false,
-        };
-        let error = load_preset(&cli).expect_err("unknown preset must fail");
+        let error = load_preset(&cli(&["--preset", "nope"])).expect_err("unknown must fail");
         assert!(error.contains("unknown preset"));
-    }
-
-    #[test]
-    fn rejects_combined_preset_flags() {
-        let cli = Cli {
-            preset: Some(String::from("robot")),
-            preset_file: Some(PathBuf::from("presets/robot.json")),
-            input: None,
-            output: None,
-            list_presets: false,
-        };
-        let error = load_preset(&cli).expect_err("combined flags must fail");
+        let error = load_preset(&cli(&[
+            "--preset",
+            "robot",
+            "--preset-file",
+            "presets/robot.json",
+        ]))
+        .expect_err("combined flags must fail");
         assert!(error.contains("cannot be combined"));
     }
 
     #[test]
-    fn wav_round_trip_preserves_frame_count() {
-        let (input, output) = test_paths();
-        write_sine(&input, 4800);
-        let preset = Preset::alien();
-        process_file(&input, &output, &preset).expect("process test wav");
-        let reader = hound::WavReader::open(&output).expect("open test output");
-        assert_eq!(reader.duration(), 4800);
-        assert_eq!(reader.spec().sample_rate, 48000);
-        let _ = std::fs::remove_file(&input);
-        let _ = std::fs::remove_file(&output);
+    fn overrides_apply_inside_their_range_and_fail_loudly_outside_it() {
+        let preset = load_preset(&cli(&[
+            "--preset",
+            "batman",
+            "--set",
+            "pitch=-7",
+            "--set",
+            "reverb=0.5",
+        ]))
+        .expect("valid overrides");
+        assert_eq!(preset.pitch.to_bits(), (-7.0_f32).to_bits());
+        assert_eq!(preset.reverb.to_bits(), 0.5_f32.to_bits());
+        for bad in ["pitch=99", "nope=1", "pitch", "pitch=low"] {
+            let error = load_preset(&cli(&["--preset", "batman", "--set", bad]))
+                .expect_err("bad override must fail");
+            assert!(error.contains(bad), "{error}");
+        }
+    }
+
+    #[test]
+    fn out_of_range_preset_files_are_rejected_not_defaulted() {
+        let path = temp("bad.json");
+        std::fs::write(&path, r#"{"name":"bad","pitch":40}"#).expect("write preset");
+        let error = load_preset(&cli(&["--preset-file", path.to_str().expect("utf-8 path")]))
+            .expect_err("out-of-range file must fail");
+        assert!(error.contains("pitch"), "{error}");
+        std::fs::write(&path, "{ not json").expect("write preset");
+        let error = load_preset(&cli(&["--preset-file", path.to_str().expect("utf-8 path")]))
+            .expect_err("malformed file must fail");
+        assert!(error.contains("parse preset"), "{error}");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn gate_gain_and_note_arguments_are_validated() {
+        let settings =
+            input_settings(&cli(&["--gate", "-40", "--input-gain", "6"])).expect("valid");
+        assert!((settings.gate - 0.01).abs() < 1e-6);
+        assert!((settings.gain - 1.995_262_3).abs() < 1e-4);
+        assert!(input_settings(&cli(&["--gate", "3"])).is_err());
+        assert!(input_settings(&cli(&["--input-gain", "90"])).is_err());
+        assert_eq!(
+            held_notes(&[57, 64]).expect("notes").notes[1],
+            (64, NOTE_VELOCITY)
+        );
+        assert!(held_notes(&[200]).is_err());
+        assert!(held_notes(&[60; 9]).is_err());
     }
 }

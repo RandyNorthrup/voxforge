@@ -1,14 +1,16 @@
 {
-  "band_bias": 0.2,
-  "bands": 24,
-  "band_gain": 1.0,
-  "carrier_gain": 1.0,
-  "chorus": 0,
-  "distortion": 0,
-  "dry_mix": 0,
-  "formant": 1.0,
   "name": "clean",
-  "output_gain": 0.83,
-  "pitch": 0,
-  "waveform": "saw"
+  "title": "Clean",
+  "tagline": "Polished and natural",
+  "description": "Your own voice, gently leveled with the rumble removed.",
+  "category": "studio",
+  "color": [
+    153,
+    218,
+    230
+  ],
+  "engine": "vocal",
+  "low_cut": 75,
+  "eq_high": 1.5,
+  "compression": 0.3
 }

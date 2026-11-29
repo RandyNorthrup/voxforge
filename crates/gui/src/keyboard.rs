@@ -1,3 +1,4 @@
+//! MIDI port choice and the on-screen piano.
 use crate::design::{caption, INK, LILAC, MUTED, TARGET_MIN, TEXT};
 use crate::midi::Midi;
 use egui::{
@@ -12,7 +13,10 @@ const NAMES: [&str; 12] = [
 ];
 const OCTAVE: u8 = 12;
 const INITIAL_C: u8 = 48;
+/// The highest octave start that keeps two octaves inside the MIDI range.
+const TOP_C: u8 = 96;
 const KEY_HEIGHT: f32 = 69.0;
+const NARROW: f32 = 480.0;
 
 fn name(n: u8) -> String {
     format!(
@@ -69,30 +73,27 @@ fn key_rects(rect: Rect, base: u8, octaves: u8) -> Vec<(u8, bool, Rect)> {
 }
 
 impl Keyboard {
-    pub fn show(&mut self, ui: &mut Ui, midi: &mut Midi, natural: bool) {
-        crate::design::card().show(ui, |ui| self.panel(ui, midi, natural));
+    /// Draw the panel. `playable` is false for voices that have no pitch engine.
+    pub fn show(&mut self, ui: &mut Ui, midi: &mut Midi, playable: bool) {
+        crate::design::card().show(ui, |ui| self.panel(ui, midi, playable));
     }
 
-    fn panel(&mut self, ui: &mut Ui, midi: &mut Midi, natural: bool) {
+    fn panel(&mut self, ui: &mut Ui, midi: &mut Midi, playable: bool) {
         ui.set_min_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Carrier keyboard").size(17.0).strong());
-            let mut keyed = midi.state.keyed.load(Ordering::Relaxed);
-            if ui
-                .selectable_value(&mut keyed, false, "Hands-free")
-                .clicked()
-            {
-                self.release(midi);
-                midi.state.keyed.store(false, Ordering::Relaxed);
-            }
-            if ui
-                .selectable_value(&mut keyed, true, "Play notes")
-                .clicked()
-            {
-                midi.state.keyed.store(true, Ordering::Relaxed);
-            }
+            ui.label(RichText::new("Keyboard").size(17.0).strong());
             if ui.checkbox(&mut self.latch_mode, "Latch keys").changed() {
                 self.release(midi);
+            }
+            let mut gate = midi.state.gate.load(Ordering::Relaxed);
+            if ui
+                .checkbox(&mut gate, "Mute between notes")
+                .on_hover_text(
+                    "Classic vocoder playing: the voice sounds only while a key is held.",
+                )
+                .changed()
+            {
+                midi.state.gate.store(gate, Ordering::Relaxed);
             }
             if self.latched.iter().any(|&held| held) && ui.button("Release keys").clicked() {
                 self.release(midi);
@@ -100,14 +101,10 @@ impl Keyboard {
         });
         ui.horizontal_wrapped(|ui| {
             let label = caption(ui, "MIDI input");
-            let selected = midi
-                .ports
-                .iter()
-                .find(|(p, _)| Some(p) == midi.selected.as_ref())
-                .map_or("On-screen only", |(_, n)| n.as_str());
+            let selected = midi.selected_name().unwrap_or("On-screen only").to_owned();
             let mut pick = midi.selected.clone();
             egui::ComboBox::from_id_salt("midi-input")
-                .width(151.0)
+                .width(170.0)
                 .selected_text(selected)
                 .truncate()
                 .show_ui(ui, |ui| {
@@ -128,7 +125,7 @@ impl Keyboard {
                 self.base -= OCTAVE;
             }
             if ui
-                .add_enabled(self.base < 96, egui::Button::new("Octave +"))
+                .add_enabled(self.base < TOP_C, egui::Button::new("Octave +"))
                 .clicked()
             {
                 self.base += OCTAVE;
@@ -144,24 +141,24 @@ impl Keyboard {
         if let Some(e) = &midi.error {
             ui.colored_label(Color32::from_rgb(255, 184, 163), e);
             if ui.button("Retry MIDI").clicked() {
+                let wanted = midi.selected.clone();
                 midi.refresh();
-                midi.select(midi.selected.clone());
+                if wanted.is_some() {
+                    midi.select(wanted);
+                }
             }
         }
-        if natural {
-            caption(
-                ui,
-                "Natural vocal uses your own pitch. Choose a synthesized voice to play notes.",
-            );
-        } else if self.latch_mode {
-            caption(ui, "Tap notes to build a chord. Tap them again to release.");
-        } else {
-            caption(
-                ui,
-                "Speak or sing while holding notes. Hands-free follows the preset.",
-            );
-        }
-        self.keys(ui, midi, natural);
+        caption(
+            ui,
+            if !playable {
+                "This voice keeps your own pitch. Choose a transformed or synth voice to play notes."
+            } else if self.latch_mode {
+                "Tap notes to build a chord. Tap them again to release."
+            } else {
+                "Hold notes while you speak and the voice sings them. Let go and it follows you again."
+            },
+        );
+        self.keys(ui, midi, playable);
     }
 
     fn release(&mut self, midi: &Midi) {
@@ -170,8 +167,8 @@ impl Keyboard {
         midi.state.clear_screen();
     }
 
-    fn keys(&mut self, ui: &mut Ui, midi: &Midi, natural: bool) {
-        let octaves: u8 = if ui.available_width() < 480.0 { 1 } else { 2 };
+    fn keys(&mut self, ui: &mut Ui, midi: &Midi, playable: bool) {
+        let octaves: u8 = if ui.available_width() < NARROW { 1 } else { 2 };
         let (rect, _) =
             ui.allocate_exact_size(vec2(ui.available_width(), KEY_HEIGHT), Sense::hover());
         let key_rects = key_rects(rect, self.base, octaves);
@@ -203,7 +200,7 @@ impl Keyboard {
             let active = midi.state.velocity(n) > 0;
             let label = name(n);
             response.widget_info(|| {
-                egui::WidgetInfo::selected(egui::Role::Button, !natural, active, &label)
+                egui::WidgetInfo::selected(egui::Role::Button, playable, active, &label)
             });
             if response.has_focus() && activate && !self.latch_mode {
                 next = Some(n);
@@ -211,7 +208,7 @@ impl Keyboard {
             // An assistive invocation has no matching physical key-up. Both
             // it and explicit latch mode support building a chord one key at a time.
             let assistive = !response.clicked_by(egui::PointerButton::Primary) && !activate;
-            if response.clicked() && (self.latch_mode || assistive) && !natural {
+            if response.clicked() && (self.latch_mode || assistive) && playable {
                 let held = &mut self.latched[usize::from(n)];
                 *held = !*held;
                 midi.state.screen_note(n, *held);
@@ -242,10 +239,10 @@ impl Keyboard {
                 );
             }
         }
-        if natural {
+        if !playable {
             self.release(midi);
         }
-        if !focused || natural {
+        if !focused || !playable {
             next = None;
         }
         if next != self.previous {

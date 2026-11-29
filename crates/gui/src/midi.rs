@@ -1,19 +1,38 @@
+//! MIDI input. Notes reach the audio thread through lock-free state. Knobs,
+//! pads and program changes reach the studio as events.
 use midir::{MidiInput, MidiInputConnection, MidiInputPort};
 use std::sync::atomic::{AtomicBool, AtomicI16, AtomicU8, Ordering};
-use std::sync::Arc;
-use std::time::{Duration, Instant};
-use voxforge_dsp::dsp::PlayedKeys;
+use std::sync::{mpsc, Arc};
+use std::time::Duration;
+use voxforge_dsp::PlayedKeys;
 
 const NOTES: usize = 128;
 const CHANNELS: usize = 16;
 const RESCAN: Duration = Duration::from_secs(2);
-const CLIENT: &str = "VoxForge carrier input";
+const CLIENT: &str = "VoxForge";
+/// General MIDI percussion channel, where controller pads send their notes.
+pub const PAD_CHANNEL: u8 = 9;
+const SCREEN_VELOCITY: u8 = 100;
+const NOTE_OFF: u8 = 0x80;
+const NOTE_ON: u8 = 0x90;
+const CONTROL: u8 = 0xb0;
+const PROGRAM: u8 = 0xc0;
+const PITCH_BEND: u8 = 0xe0;
+const SUSTAIN: u8 = 64;
+const ALL_SOUND_OFF: u8 = 120;
+const RESET_CONTROLLERS: u8 = 121;
+const FIRST_NOTES_OFF: u8 = 123;
+const DATA_MAX: u8 = 127;
+const BEND_CENTER: i16 = 8192;
+/// Words that common keyboard controllers use in their port names.
+const KEYBOARD_HINTS: [&str; 5] = ["key", "mpk", "piano", "lab", "oxygen"];
 
+/// Held notes and wheel position, shared with the audio thread.
 pub struct Performance {
     midi: [AtomicU8; NOTES],
     screen: [AtomicU8; NOTES],
-    pub keyed: AtomicBool,
-    cc: [AtomicU8; 120],
+    /// When set, the voice is silent until a key is held.
+    pub gate: AtomicBool,
     bend: AtomicI16,
 }
 
@@ -22,25 +41,23 @@ impl Default for Performance {
         Self {
             midi: std::array::from_fn(|_| AtomicU8::new(0)),
             screen: std::array::from_fn(|_| AtomicU8::new(0)),
-            keyed: AtomicBool::new(false),
-            cc: std::array::from_fn(|_| AtomicU8::new(u8::MAX)),
+            gate: AtomicBool::new(false),
             bend: AtomicI16::new(0),
         }
     }
 }
 
 impl Performance {
-    pub fn velocity(&self, n: u8) -> u8 {
-        self.midi[usize::from(n)]
+    pub fn velocity(&self, note: u8) -> u8 {
+        let slot = usize::from(note.min(DATA_MAX));
+        self.midi[slot]
             .load(Ordering::Relaxed)
-            .max(self.screen[usize::from(n)].load(Ordering::Relaxed))
+            .max(self.screen[slot].load(Ordering::Relaxed))
     }
 
-    pub fn screen_note(&self, n: u8, down: bool) {
-        self.screen[usize::from(n)].store(if down { 100 } else { 0 }, Ordering::Relaxed);
-        if down {
-            self.keyed.store(true, Ordering::Relaxed);
-        }
+    pub fn screen_note(&self, note: u8, down: bool) {
+        self.screen[usize::from(note.min(DATA_MAX))]
+            .store(if down { SCREEN_VELOCITY } else { 0 }, Ordering::Relaxed);
     }
 
     pub fn clear_screen(&self) {
@@ -49,27 +66,44 @@ impl Performance {
         }
     }
 
-    pub fn take_cc(&self, cc: u8) -> Option<u8> {
-        let v = self.cc[usize::from(cc)].swap(u8::MAX, Ordering::Relaxed);
-        (v != u8::MAX).then_some(v)
+    fn clear_midi(&self) {
+        self.bend.store(0, Ordering::Relaxed);
+        for key in &self.midi {
+            key.store(0, Ordering::Relaxed);
+        }
     }
 
+    /// The lowest held notes, up to the polyphony of the voice processor.
     pub fn keys(&self) -> PlayedKeys {
         let mut keys = PlayedKeys {
-            keyboard: self.keyed.load(Ordering::Relaxed),
+            gate: self.gate.load(Ordering::Relaxed),
             bend: self.bend.load(Ordering::Relaxed),
             ..PlayedKeys::default()
         };
-        if keys.keyboard {
-            let active = (0..=127u8)
-                .map(|n| (n, self.velocity(n)))
-                .filter(|&(_, v)| v > 0);
-            for (slot, note) in keys.notes.iter_mut().zip(active) {
-                *slot = note;
-            }
+        let active = (0..=DATA_MAX)
+            .map(|n| (n, self.velocity(n)))
+            .filter(|&(_, v)| v > 0);
+        for (slot, note) in keys.notes.iter_mut().zip(active) {
+            *slot = note;
         }
         keys
     }
+}
+
+/// Controller input for the studio to act on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Event {
+    Control {
+        number: u8,
+        value: u8,
+    },
+    /// A pad on the percussion channel was struck.
+    Pad {
+        note: u8,
+    },
+    Program {
+        number: u8,
+    },
 }
 
 struct Channel {
@@ -91,87 +125,128 @@ impl Default for Channel {
 struct Receiver {
     channels: [Channel; CHANNELS],
     state: Arc<Performance>,
+    events: mpsc::Sender<Event>,
 }
 
 impl Receiver {
-    fn new(state: Arc<Performance>) -> Self {
+    fn new(state: Arc<Performance>, events: mpsc::Sender<Event>) -> Self {
         Self {
             channels: std::array::from_fn(|_| Channel::default()),
             state,
+            events,
         }
     }
 
-    fn publish(&self, n: usize) {
-        let v = self
+    fn publish(&self, note: usize) {
+        let velocity = self
             .channels
             .iter()
-            .map(|c| c.velocity[n])
+            .map(|c| c.velocity[note])
             .max()
-            .expect("16 MIDI channels");
-        self.state.midi[n].store(v, Ordering::Relaxed);
+            .unwrap_or_default();
+        self.state.midi[note].store(velocity, Ordering::Relaxed);
     }
 
+    fn publish_all(&self) {
+        for note in 0..NOTES {
+            self.publish(note);
+        }
+    }
+
+    fn send(&self, event: Event) {
+        // The studio may have closed its end. Notes keep working regardless.
+        let _ = self.events.send(event);
+    }
+
+    /// Handle one complete MIDI message. Anything malformed is ignored.
     fn receive(&mut self, message: &[u8]) {
-        let &[status, key, value] = message else {
+        let Some((&status, data)) = message.split_first() else {
             return;
         };
-        if key > 127 || value > 127 {
+        if status < NOTE_OFF || data.iter().any(|&byte| byte > DATA_MAX) {
             return;
         }
-        let n = usize::from(key);
-        let ch = &mut self.channels[usize::from(status & 0x0f)];
-        match status & 0xf0 {
-            0x90 if value > 0 => {
-                ch.down[n] = true;
-                ch.velocity[n] = value;
-                self.state.keyed.store(true, Ordering::Relaxed);
-                self.publish(n);
-            }
-            0x80 | 0x90 => {
-                ch.down[n] = false;
-                if !ch.sustain {
-                    ch.velocity[n] = 0;
+        let kind = status & 0xf0;
+        let channel = status & 0x0f;
+        match (kind, data) {
+            (PROGRAM, &[number]) => self.send(Event::Program { number }),
+            (NOTE_ON, &[note, velocity]) if channel == PAD_CHANNEL => {
+                if velocity > 0 {
+                    self.send(Event::Pad { note });
                 }
-                self.publish(n);
             }
-            0xe0 => {
+            (NOTE_OFF, &[_, _]) if channel == PAD_CHANNEL => {}
+            (NOTE_ON, &[note, velocity]) if velocity > 0 => {
+                let ch = &mut self.channels[usize::from(channel)];
+                ch.down[usize::from(note)] = true;
+                ch.velocity[usize::from(note)] = velocity;
+                self.publish(usize::from(note));
+            }
+            (NOTE_OFF | NOTE_ON, &[note, _]) => {
+                let ch = &mut self.channels[usize::from(channel)];
+                ch.down[usize::from(note)] = false;
+                if !ch.sustain {
+                    ch.velocity[usize::from(note)] = 0;
+                }
+                self.publish(usize::from(note));
+            }
+            (PITCH_BEND, &[low, high]) => {
                 self.state.bend.store(
-                    (i16::from(value) << 7) + i16::from(key) - 8192,
+                    (i16::from(high) << 7) + i16::from(low) - BEND_CENTER,
                     Ordering::Relaxed,
                 );
             }
-            0xb0 if key < 120 && key != 64 => {
-                self.state.cc[n].store(value, Ordering::Relaxed);
-            }
-            0xb0 => {
-                match key {
-                    64 => ch.sustain = value >= 64,
-                    120 => {
-                        ch.down.fill(false);
-                        ch.velocity.fill(0);
-                    }
-                    121 => {
-                        ch.sustain = false;
-                        self.state.bend.store(0, Ordering::Relaxed);
-                    }
-                    123..=127 => ch.down.fill(false),
-                    _ => return,
-                }
-                if !ch.sustain {
-                    for (v, held) in ch.velocity.iter_mut().zip(ch.down) {
-                        if !held {
-                            *v = 0;
-                        }
-                    }
-                }
-                for note in 0..NOTES {
-                    self.publish(note);
-                }
-            }
+            (CONTROL, &[number, value]) => self.control(channel, number, value),
             _ => {}
         }
     }
+
+    fn control(&mut self, channel: u8, number: u8, value: u8) {
+        let ch = &mut self.channels[usize::from(channel)];
+        match number {
+            SUSTAIN => ch.sustain = value >= 64,
+            ALL_SOUND_OFF => {
+                ch.down.fill(false);
+                ch.velocity.fill(0);
+            }
+            RESET_CONTROLLERS => {
+                ch.sustain = false;
+                self.state.bend.store(0, Ordering::Relaxed);
+            }
+            FIRST_NOTES_OFF..=DATA_MAX => ch.down.fill(false),
+            // Local control and reserved channel-mode messages.
+            122 => return,
+            _ => {
+                self.send(Event::Control { number, value });
+                return;
+            }
+        }
+        if !ch.sustain {
+            for (velocity, held) in ch.velocity.iter_mut().zip(ch.down) {
+                if !held {
+                    *velocity = 0;
+                }
+            }
+        }
+        self.publish_all();
+    }
 }
+
+fn scan() -> Result<Vec<(MidiInputPort, String)>, String> {
+    let input = MidiInput::new(CLIENT).map_err(|e| e.to_string())?;
+    input
+        .ports()
+        .into_iter()
+        .map(|port| {
+            input
+                .port_name(&port)
+                .map(|name| (port, name))
+                .map_err(|e| e.to_string())
+        })
+        .collect()
+}
+
+type Ports = Result<Vec<(MidiInputPort, String)>, String>;
 
 pub struct Midi {
     pub state: Arc<Performance>,
@@ -179,101 +254,131 @@ pub struct Midi {
     pub selected: Option<MidiInputPort>,
     connection: Option<MidiInputConnection<Receiver>>,
     pub error: Option<String>,
-    last_scan: Instant,
+    sender: mpsc::Sender<Event>,
+    events: mpsc::Receiver<Event>,
+    scans: Option<mpsc::Receiver<Ports>>,
 }
 
 impl Default for Midi {
+    /// No device access. Used by tests and as the base for [`Midi::new`].
     fn default() -> Self {
+        let (sender, events) = mpsc::channel();
         Self {
             state: Arc::new(Performance::default()),
             ports: Vec::new(),
             selected: None,
             connection: None,
             error: None,
-            last_scan: Instant::now(),
+            sender,
+            events,
+            scans: None,
         }
     }
 }
 
 impl Midi {
-    pub fn new() -> Self {
+    /// Scan once now, then keep scanning on a background thread so a slow
+    /// MIDI driver never stalls the window.
+    pub fn new(preferred: Option<&str>) -> Self {
         let mut midi = Self::default();
-        midi.refresh();
-        let mpk = midi
+        midi.accept(scan());
+        let wanted = preferred.map(str::to_ascii_lowercase);
+        let port = midi
             .ports
             .iter()
-            .find(|(_, name)| name.to_ascii_lowercase().contains("mpk mini"))
+            .find(|(_, name)| wanted.as_deref() == Some(name.to_ascii_lowercase().as_str()))
+            .or_else(|| {
+                // Without a remembered choice, pick up a lone port or the
+                // first one that names itself as a keyboard.
+                if wanted.is_some() {
+                    None
+                } else if midi.ports.len() == 1 {
+                    midi.ports.first()
+                } else {
+                    midi.ports.iter().find(|(_, name)| {
+                        let name = name.to_ascii_lowercase();
+                        KEYBOARD_HINTS.iter().any(|hint| name.contains(hint))
+                    })
+                }
+            })
             .map(|(port, _)| port.clone());
-        if let Some(port) = mpk {
+        if let Some(port) = port {
             midi.select(Some(port));
+        }
+        let (tx, scans) = mpsc::channel();
+        let spawned = std::thread::Builder::new()
+            .name("voxforge-midi-scan".into())
+            .spawn(move || loop {
+                std::thread::sleep(RESCAN);
+                if tx.send(scan()).is_err() {
+                    return;
+                }
+            });
+        match spawned {
+            Ok(_) => midi.scans = Some(scans),
+            Err(e) => midi.error = Some(format!("MIDI device watch unavailable: {e}")),
         }
         midi
     }
 
+    pub fn selected_name(&self) -> Option<&str> {
+        self.ports
+            .iter()
+            .find(|(port, _)| Some(port) == self.selected.as_ref())
+            .map(|(_, name)| name.as_str())
+    }
+
     fn disconnect(&mut self) {
         self.connection.take();
-        self.state.bend.store(0, Ordering::Relaxed);
-        for n in &self.state.midi {
-            n.store(0, Ordering::Relaxed);
-        }
+        self.state.clear_midi();
     }
 
     pub fn select(&mut self, port: Option<MidiInputPort>) {
         self.disconnect();
         self.selected.clone_from(&port);
         self.error = None;
-        if let Some(port) = port {
-            let open = || {
-                let input = MidiInput::new(CLIENT).map_err(|e| e.to_string())?;
+        let Some(port) = port else {
+            return;
+        };
+        let receiver = Receiver::new(Arc::clone(&self.state), self.sender.clone());
+        let opened = MidiInput::new(CLIENT)
+            .map_err(|e| e.to_string())
+            .and_then(|input| {
                 input
                     .connect(
                         &port,
                         CLIENT,
-                        |_, msg, rx| rx.receive(msg),
-                        Receiver::new(Arc::clone(&self.state)),
+                        |_, message, receiver| {
+                            // This runs on a driver thread. A panic must never
+                            // cross into the operating system's MIDI code.
+                            let guarded =
+                                std::panic::AssertUnwindSafe(|| receiver.receive(message));
+                            let _ = std::panic::catch_unwind(guarded);
+                        },
+                        receiver,
                     )
                     .map_err(|e| e.to_string())
-            };
-            match open() {
-                Ok(connection) => self.connection = Some(connection),
-                Err(e) => {
-                    self.error = Some(format!(
-                    "MIDI input unavailable. Close other MIDI clients or choose another port. {e}"
+            });
+        match opened {
+            Ok(connection) => self.connection = Some(connection),
+            Err(e) => {
+                self.selected = None;
+                self.error = Some(format!(
+                    "MIDI input unavailable. Close other MIDI apps or choose another port. {e}"
                 ));
-                }
             }
         }
     }
 
-    pub fn poll(&mut self) {
-        if self.last_scan.elapsed() >= RESCAN {
-            self.refresh();
-        }
-    }
-
-    pub fn refresh(&mut self) {
-        self.last_scan = Instant::now();
-        let scan = || {
-            let input = MidiInput::new(CLIENT).map_err(|e| e.to_string())?;
-            input
-                .ports()
-                .into_iter()
-                .map(|p| {
-                    input
-                        .port_name(&p)
-                        .map(|name| (p, name))
-                        .map_err(|e| e.to_string())
-                })
-                .collect::<Result<Vec<_>, _>>()
-        };
-        match scan() {
+    fn accept(&mut self, scanned: Ports) {
+        match scanned {
             Ok(ports) => {
                 self.ports = ports;
-                if self
+                let gone = self
                     .selected
                     .as_ref()
-                    .is_some_and(|s| !self.ports.iter().any(|(p, _)| p == s))
-                {
+                    .is_some_and(|s| !self.ports.iter().any(|(p, _)| p == s));
+                if gone {
                     self.disconnect();
                     self.selected = None;
                     self.error = Some(
@@ -288,15 +393,38 @@ impl Midi {
             }
         }
     }
+
+    /// Apply finished background scans and return new controller events.
+    pub fn poll(&mut self) -> Vec<Event> {
+        let latest = self
+            .scans
+            .as_ref()
+            .and_then(|scans| scans.try_iter().last());
+        if let Some(scanned) = latest {
+            self.accept(scanned);
+        }
+        self.events.try_iter().collect()
+    }
+
+    /// Scan immediately, for the retry button.
+    pub fn refresh(&mut self) {
+        self.accept(scan());
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn receiver() -> (Arc<Performance>, Receiver, mpsc::Receiver<Event>) {
+        let state = Arc::new(Performance::default());
+        let (tx, rx) = mpsc::channel();
+        (Arc::clone(&state), Receiver::new(state, tx), rx)
+    }
+
     #[test]
     fn midi_chords_sustain_and_screen_releases_are_independent() {
-        let state = Arc::new(Performance::default());
-        let mut rx = Receiver::new(Arc::clone(&state));
+        let (state, mut rx, _events) = receiver();
         rx.receive(&[0x90, 60, 91]);
         rx.receive(&[0x91, 64, 100]);
         rx.receive(&[0xb0, 64, 127]);
@@ -319,8 +447,114 @@ mod tests {
         assert_eq!(state.keys().bend, 8191);
         rx.receive(&[0xe0, 0, 64]);
         assert_eq!(state.keys().bend, 0);
-        rx.receive(&[0x90, 200, 127]);
-        rx.receive(&[0x90]);
+    }
+
+    #[test]
+    fn playing_a_note_never_turns_on_the_key_gate() {
+        let (state, mut rx, _events) = receiver();
+        rx.receive(&[0x90, 60, 100]);
+        rx.receive(&[0x80, 60, 0]);
+        let keys = state.keys();
+        assert!(
+            !keys.gate,
+            "touching a key must not mute the hands-free voice"
+        );
+        assert!(keys.notes.iter().all(|n| n.1 == 0));
+    }
+
+    #[test]
+    fn pads_knobs_and_program_changes_reach_the_studio_not_the_pitch() {
+        let (state, mut rx, events) = receiver();
+        rx.receive(&[0x99, 36, 110]);
+        rx.receive(&[0x89, 36, 0]);
+        rx.receive(&[0x99, 37, 0]);
+        rx.receive(&[0xb0, 71, 64]);
+        rx.receive(&[0xc0, 5]);
+        rx.receive(&[0xb0, 1, 127]);
+        assert_eq!(
+            events.try_iter().collect::<Vec<_>>(),
+            [
+                Event::Pad { note: 36 },
+                Event::Control {
+                    number: 71,
+                    value: 64
+                },
+                Event::Program { number: 5 },
+                Event::Control {
+                    number: 1,
+                    value: 127
+                },
+            ]
+        );
+        assert!(
+            state.keys().notes.iter().all(|n| n.1 == 0),
+            "pads must not hold a pitch"
+        );
+    }
+
+    #[test]
+    fn malformed_and_unrelated_messages_are_ignored() {
+        let (state, mut rx, events) = receiver();
+        for message in [
+            &[][..],
+            &[0x90],
+            &[0x90, 60],
+            &[0x90, 200, 127],
+            &[0x90, 60, 200],
+            &[0x40, 60, 100],
+            &[0xf8],
+            &[0xfe],
+            &[0xf0, 0x7e, 0x7f, 0x06, 0x01, 0xf7],
+            &[0xd0, 90],
+            &[0xa0, 60, 90],
+            &[0xb0, 122, 0],
+            &[0xc0, 200],
+            &[0x90, 60, 100, 5],
+        ] {
+            rx.receive(message);
+        }
         assert!(state.keys().notes.iter().all(|n| n.1 == 0));
+        assert_eq!(events.try_iter().count(), 0);
+    }
+
+    #[test]
+    fn every_possible_short_message_is_handled_without_panicking() {
+        let (state, mut rx, events) = receiver();
+        let mut seed = 0x2F6E_2B1D_u32;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            seed.to_le_bytes()
+        };
+        for _ in 0..200_000 {
+            let bytes = next();
+            let length = usize::from(bytes[3] % 5);
+            rx.receive(&bytes[..length.min(4)]);
+            let _ = state.keys();
+        }
+        for status in 0..=u8::MAX {
+            for first in [0, 1, 63, 64, 119, 120, 121, 122, 123, 127, 128, 255] {
+                rx.receive(&[status, first, 0]);
+                rx.receive(&[status, first, 127]);
+                rx.receive(&[status, first]);
+            }
+        }
+        drop(events);
+        // The studio closing its end must not disturb note handling.
+        rx.receive(&[0xb0, 70, 1]);
+        rx.receive(&[0x90, 60, 100]);
+        assert_eq!(state.velocity(60), 100);
+    }
+
+    #[test]
+    fn more_held_notes_than_voices_keeps_the_lowest() {
+        let (state, mut rx, _events) = receiver();
+        for note in 40..60 {
+            rx.receive(&[0x90, note, 90]);
+        }
+        let keys = state.keys();
+        assert_eq!(keys.notes[0], (40, 90));
+        assert_eq!(keys.notes[7], (47, 90));
     }
 }

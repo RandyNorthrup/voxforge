@@ -1,9 +1,10 @@
 [package]
 name = "voxforge-gui"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
-description = "VoxForge GUI: live voice effects"
+description = "VoxForge studio: live voice changer"
+build = "build.rs"
 
 [[bin]]
 name = "voxforge-gui"
@@ -16,8 +17,14 @@ midir = "=0.11.2"
 rosc = { version = "=0.11.4", default-features = false }
 eframe = "=0.37.0"
 egui = "=0.37.0"
+hound = "=3.5.1"
+rfd = { version = "=0.18.0", default-features = false }
+serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
 voxforge-dsp = { path = "../dsp" }
+
+[build-dependencies]
+winresource = "=0.1.34"
 
 [lints]
 workspace = true

@@ -1,18 +1,19 @@
 {
-  "band_bias": 0.2,
-  "bands": 24,
-  "band_gain": 1.0,
-  "carrier_gain": 1.0,
-  "chorus": 0.13,
-  "distortion": 0,
-  "dry_mix": 0,
-  "formant": 1.14,
   "name": "singing",
-  "output_gain": 0.98,
-  "pitch": 0.0,
-  "waveform": "saw",
-  "engine": "tracked",
+  "title": "Singing",
+  "tagline": "Gentle pitch help",
+  "description": "Your melody, eased toward the nearest note with light leveling and room.",
+  "category": "studio",
+  "color": [
+    176,
+    207,
+    255
+  ],
+  "engine": "morph",
+  "tune": 0.45,
+  "low_cut": 80,
+  "eq_high": 2,
   "compression": 0.4,
-  "texture": "solo",
-  "breath": 0.04
+  "reverb": 0.16,
+  "room": 0.55
 }

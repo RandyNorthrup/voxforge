@@ -1,19 +1,20 @@
 {
-  "band_bias": 1.35,
-  "bands": 20,
-  "band_gain": 1.0,
-  "carrier_gain": 1.0,
-  "chorus": 0,
-  "distortion": 0.31,
-  "dry_mix": 0,
-  "formant": 1.18,
   "name": "mission-control",
-  "output_gain": 0.92,
-  "pitch": -1,
-  "waveform": "pulse",
-  "engine": "vocoder",
-  "texture": "ring",
-  "contour": 0,
-  "vibrato": 0,
-  "breath": 0.17
+  "title": "Mission Control",
+  "tagline": "Radio comms",
+  "description": "Narrow, compressed radio speech with a little grit.",
+  "category": "scenes",
+  "color": [
+    176,
+    225,
+    152
+  ],
+  "engine": "vocal",
+  "low_cut": 420,
+  "high_cut": 2900,
+  "eq_mid": 4,
+  "eq_mid_hz": 1700,
+  "distortion": 0.32,
+  "crush": 0.1,
+  "compression": 0.85
 }

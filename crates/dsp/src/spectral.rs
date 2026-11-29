@@ -11,7 +11,7 @@ const DEFAULT_SMOOTH_HZ: f32 = 115.0;
 
 /// Causal overlap-add synthesizer. Only the modulator magnitude envelope
 /// transfers to the output. Phase and excitation always come from the carrier.
-pub(super) struct Spectral {
+pub(crate) struct Spectral {
     size: usize,
     cursor: usize,
     forward: Arc<dyn Fft<f32>>,
@@ -49,7 +49,7 @@ impl fmt::Debug for Spectral {
 }
 
 impl Spectral {
-    pub(super) fn frame_size(rate: f32) -> usize {
+    pub(crate) fn frame_size(rate: f32) -> usize {
         match rate {
             r if r <= 15_000.0 => 256,
             r if r <= 30_000.0 => 512,
@@ -59,7 +59,7 @@ impl Spectral {
         }
     }
 
-    pub(super) fn new(rate: f32) -> Self {
+    pub(crate) fn new(rate: f32) -> Self {
         let size = Self::frame_size(rate);
         let mut planner = FftPlanner::new();
         let forward = planner.plan_fft_forward(size);
@@ -97,7 +97,7 @@ impl Spectral {
         }
     }
 
-    pub(super) fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.cursor = 0;
         self.voice.fill(0.0);
         self.carrier.fill(0.0);
@@ -106,7 +106,7 @@ impl Spectral {
     }
 
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // Warped index and kernel radius are bounded by the allocated FFT.
-    pub(super) fn tune(&mut self, p: &Preset, rate: f32) {
+    pub(crate) fn tune(&mut self, p: &Preset, rate: f32) {
         let key = (p.bands, p.formant, p.band_bias, p.breath, rate);
         if self.tuning == Some(key) {
             return;
@@ -210,7 +210,7 @@ impl Spectral {
         }
     }
 
-    pub(super) fn tick(&mut self, mic: f32, carrier: f32, noise: f32, breath: f32) -> (f32, f32) {
+    pub(crate) fn tick(&mut self, mic: f32, carrier: f32, noise: f32, breath: f32) -> (f32, f32) {
         let i = self.cursor;
         let wet = self.overlap[i];
         let dry = self.voice[i];

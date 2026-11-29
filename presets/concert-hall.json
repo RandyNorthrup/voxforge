@@ -1,0 +1,17 @@
+{
+  "name": "concert-hall",
+  "title": "Concert Hall",
+  "tagline": "Lead vocal on stage",
+  "description": "A natural voice in a large, warm hall.",
+  "category": "studio",
+  "color": [
+    225,
+    188,
+    234
+  ],
+  "engine": "vocal",
+  "eq_high": 1,
+  "compression": 0.3,
+  "reverb": 0.32,
+  "room": 0.85
+}

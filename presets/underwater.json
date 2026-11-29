@@ -1,0 +1,18 @@
+{
+  "name": "underwater",
+  "title": "Underwater",
+  "tagline": "Submerged",
+  "description": "Muffled, wobbling speech from below the surface.",
+  "category": "scenes",
+  "color": [
+    153,
+    210,
+    236
+  ],
+  "engine": "vocal",
+  "eq_low": 4,
+  "high_cut": 1500,
+  "chorus": 1.0,
+  "reverb": 0.35,
+  "room": 0.6
+}

@@ -1,16 +1,22 @@
 {
-  "band_bias": -0.35,
-  "bands": 20,
-  "band_gain": 1.0,
-  "carrier_gain": 1.0,
-  "chorus": 0.48,
-  "distortion": 0.75,
-  "dry_mix": 0,
-  "formant": 0.76,
   "name": "deep-monster",
-  "output_gain": 0.81,
-  "pitch": -12,
-  "waveform": "saw",
+  "title": "Deep Monster",
+  "tagline": "Octave below",
+  "description": "A cavernous snarl with a second voice an octave down.",
+  "category": "creatures",
+  "color": [
+    229,
+    160,
+    196
+  ],
+  "engine": "morph",
+  "pitch": -9,
+  "formant": 0.64,
+  "growl": 0.45,
   "texture": "sub",
-  "breath": 0.18
+  "distortion": 0.32,
+  "eq_low": 3,
+  "compression": 0.5,
+  "reverb": 0.14,
+  "room": 0.7
 }

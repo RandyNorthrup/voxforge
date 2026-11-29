@@ -1,0 +1,17 @@
+{
+  "name": "cathedral",
+  "title": "Cathedral",
+  "tagline": "Stone and air",
+  "description": "Your voice in a vast stone nave.",
+  "category": "scenes",
+  "color": [
+    225,
+    188,
+    234
+  ],
+  "engine": "vocal",
+  "low_cut": 90,
+  "eq_low": -2,
+  "reverb": 0.45,
+  "room": 0.95
+}

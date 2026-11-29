@@ -1,19 +1,22 @@
 {
-  "band_bias": 0.52,
-  "bands": 20,
-  "band_gain": 1.0,
-  "carrier_gain": 1.0,
-  "chorus": 0.54,
-  "distortion": 0.08,
-  "dry_mix": 0,
-  "formant": 1.29,
   "name": "wraith",
-  "output_gain": 0.92,
-  "pitch": -2,
-  "waveform": "triangle",
-  "engine": "tracked",
-  "texture": "breath",
-  "contour": 0.42,
-  "vibrato": 0.35,
-  "breath": 0.62
+  "title": "Wraith",
+  "tagline": "Spectral whisper",
+  "description": "Breath carries the words through a long, cold echo.",
+  "category": "creatures",
+  "color": [
+    185,
+    180,
+    242
+  ],
+  "engine": "morph",
+  "pitch": -1,
+  "formant": 0.95,
+  "breath": 0.8,
+  "chorus": 0.3,
+  "echo": 0.16,
+  "echo_ms": 330,
+  "echo_feedback": 0.45,
+  "reverb": 0.32,
+  "room": 0.9
 }

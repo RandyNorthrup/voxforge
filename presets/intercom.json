@@ -1,0 +1,18 @@
+{
+  "name": "intercom",
+  "title": "Intercom",
+  "tagline": "Drive-through speaker",
+  "description": "A tiny, crunchy, barely adequate speaker.",
+  "category": "scenes",
+  "color": [
+    170,
+    222,
+    188
+  ],
+  "engine": "vocal",
+  "low_cut": 600,
+  "high_cut": 2600,
+  "distortion": 0.5,
+  "crush": 0.3,
+  "compression": 0.7
+}

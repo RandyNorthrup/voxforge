@@ -1,17 +1,19 @@
 {
-  "band_bias": 0.2,
-  "bands": 22,
-  "band_gain": 0.52,
-  "carrier_gain": 1.0,
-  "chorus": 0,
-  "distortion": 0,
-  "dry_mix": 0,
-  "formant": 0.86,
   "name": "voiceover",
-  "output_gain": 0.96,
-  "pitch": 0.0,
-  "waveform": "glottal",
-  "engine": "tracked",
-  "compression": 0.58,
-  "breath": 0.1
+  "title": "Voiceover",
+  "tagline": "Clear narration",
+  "description": "Close, even narration with added clarity.",
+  "category": "studio",
+  "color": [
+    170,
+    222,
+    188
+  ],
+  "engine": "vocal",
+  "low_cut": 80,
+  "eq_low": 2,
+  "eq_mid": -2,
+  "eq_mid_hz": 350,
+  "eq_high": 3,
+  "compression": 0.6
 }

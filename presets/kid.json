@@ -1,0 +1,16 @@
+{
+  "name": "kid",
+  "title": "Kid",
+  "tagline": "Small and bright",
+  "description": "A higher voice from a smaller frame with lively intonation.",
+  "category": "people",
+  "color": [
+    176,
+    225,
+    152
+  ],
+  "engine": "morph",
+  "pitch": 5,
+  "formant": 1.28,
+  "contour": 1.15
+}

@@ -1,0 +1,22 @@
+{
+  "name": "megaphone",
+  "title": "Megaphone",
+  "tagline": "Bullhorn",
+  "description": "A honking, overdriven horn with a short street echo.",
+  "category": "scenes",
+  "color": [
+    245,
+    192,
+    151
+  ],
+  "engine": "vocal",
+  "low_cut": 550,
+  "high_cut": 3800,
+  "eq_mid": 7,
+  "eq_mid_hz": 1700,
+  "distortion": 0.6,
+  "compression": 0.8,
+  "echo": 0.14,
+  "echo_ms": 95,
+  "echo_feedback": 0.2
+}

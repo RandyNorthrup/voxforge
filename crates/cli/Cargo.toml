@@ -1,9 +1,9 @@
 [package]
 name = "voxforge-cli"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
-description = "VoxForge CLI: file-based voice effects"
+description = "VoxForge CLI: change the voice in a WAV file"
 
 [[bin]]
 name = "voxforge-cli"
@@ -11,9 +11,11 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { version = "=4.6.10", features = ["derive"] }
-hound = "=3.5.1"
 serde_json = "=1.0.154"
 voxforge-dsp = { path = "../dsp" }
+
+[dev-dependencies]
+hound = "=3.5.1"
 
 [lints]
 workspace = true

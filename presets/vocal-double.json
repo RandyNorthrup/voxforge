@@ -1,18 +1,18 @@
 {
-  "band_bias": 0.2,
-  "bands": 20,
-  "band_gain": 1.0,
-  "carrier_gain": 1.0,
-  "chorus": 0.85,
-  "distortion": 0,
-  "dry_mix": 0,
-  "formant": 1.3,
   "name": "vocal-double",
-  "output_gain": 1.08,
-  "pitch": 0.0,
-  "waveform": "saw",
-  "engine": "tracked",
-  "compression": 0.3,
+  "title": "Vocal Double",
+  "tagline": "Two takes at once",
+  "description": "A second, slightly different you singing along.",
+  "category": "studio",
+  "color": [
+    231,
+    181,
+    227
+  ],
+  "engine": "morph",
   "texture": "double",
-  "breath": 0.065
+  "eq_high": 1.5,
+  "compression": 0.4,
+  "reverb": 0.1,
+  "room": 0.5
 }

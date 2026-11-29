@@ -1,0 +1,22 @@
+{
+  "name": "overlord",
+  "title": "Overlord",
+  "tagline": "Ring-modulated tyrant",
+  "description": "A harsh, buzzing command voice from inside a metal shell.",
+  "category": "machines",
+  "color": [
+    249,
+    172,
+    140
+  ],
+  "engine": "morph",
+  "contour": 0.5,
+  "ring": 1.0,
+  "ring_hz": 30,
+  "distortion": 0.4,
+  "eq_mid": 6,
+  "eq_mid_hz": 1500,
+  "low_cut": 200,
+  "high_cut": 5000,
+  "compression": 0.7
+}

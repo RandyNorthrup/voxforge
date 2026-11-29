@@ -1,0 +1,20 @@
+{
+  "name": "giant",
+  "title": "Giant",
+  "tagline": "Mountain-sized",
+  "description": "A huge voice from a far larger chest, in a wide open space.",
+  "category": "people",
+  "color": [
+    249,
+    164,
+    128
+  ],
+  "engine": "morph",
+  "pitch": -7,
+  "formant": 0.72,
+  "contour": 0.9,
+  "eq_low": 5,
+  "compression": 0.5,
+  "reverb": 0.18,
+  "room": 0.9
+}

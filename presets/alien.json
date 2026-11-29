@@ -1,16 +1,21 @@
 {
-  "band_bias": 0.65,
-  "bands": 20,
-  "band_gain": 1.0,
-  "carrier_gain": 1.0,
-  "chorus": 0.55,
-  "distortion": 0.05,
-  "dry_mix": 0,
-  "formant": 1.55,
   "name": "alien",
-  "output_gain": 1.07,
-  "pitch": 10,
-  "waveform": "saw",
-  "texture": "double",
-  "vibrato": 0.4
+  "title": "Alien",
+  "tagline": "Not from here",
+  "description": "A raised, hollow voice with a metallic shimmer.",
+  "category": "creatures",
+  "color": [
+    153,
+    224,
+    203
+  ],
+  "engine": "morph",
+  "pitch": 3,
+  "formant": 1.22,
+  "vibrato": 0.25,
+  "ring": 0.35,
+  "ring_hz": 180,
+  "chorus": 0.6,
+  "reverb": 0.15,
+  "room": 0.5
 }

@@ -1,0 +1,22 @@
+{
+  "name": "ogre",
+  "title": "Ogre",
+  "tagline": "Thick and dull",
+  "description": "A slow-witted, boxy voice from an enormous head.",
+  "category": "creatures",
+  "color": [
+    235,
+    202,
+    144
+  ],
+  "engine": "morph",
+  "pitch": -4,
+  "formant": 0.7,
+  "contour": 0.6,
+  "growl": 0.25,
+  "eq_mid": 6,
+  "eq_mid_hz": 600,
+  "eq_high": -8,
+  "distortion": 0.15,
+  "compression": 0.4
+}

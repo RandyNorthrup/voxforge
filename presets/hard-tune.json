@@ -1,0 +1,18 @@
+{
+  "name": "hard-tune",
+  "title": "Hard Tune",
+  "tagline": "Snapped to the note",
+  "description": "Every note locked to pitch for the stepped pop-vocal effect.",
+  "category": "studio",
+  "color": [
+    201,
+    180,
+    255
+  ],
+  "engine": "morph",
+  "tune": 1.0,
+  "eq_high": 2.5,
+  "compression": 0.5,
+  "reverb": 0.12,
+  "room": 0.5
+}

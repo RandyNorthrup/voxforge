@@ -4,7 +4,7 @@ use rosc::{OscMessage, OscPacket, OscType};
 use std::io::ErrorKind;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
 use std::time::{Duration, Instant};
-use voxforge_dsp::Preset;
+use voxforge_dsp::{Param, Preset};
 
 const LISTEN_PORT: u16 = 9000;
 const CONTROLLER: &str = "127.0.0.1:9001";
@@ -13,6 +13,7 @@ const PACKETS_PER_FRAME: usize = 32;
 const METER_INTERVAL: Duration = Duration::from_millis(100);
 const VOICES: &str = "/voxforge/preset/";
 const XY: &str = "/voxforge/xy";
+const CONTROLS: &str = "/voxforge/param/";
 const INPUT: &str = "/voxforge/meter/input";
 const OUTPUT: &str = "/voxforge/meter/output";
 
@@ -67,8 +68,17 @@ fn apply(packet: &OscPacket, voices: &[Preset], voice: &mut Preset) -> Result<bo
                 return Err("The XY pad takes two floats.".into());
             };
             let (x, y) = (unit(x)?, unit(y)?);
-            voice.formant = 0.5 + 1.5 * x;
-            voice.distortion = y;
+            Param::Formant.set_normalized(voice, x);
+            Param::Drive.set_normalized(voice, y);
+            Ok(true)
+        }
+        OscPacket::Message(m) if m.addr.starts_with(CONTROLS) => {
+            let [position] = m.args.as_slice() else {
+                return Err("Voice controls take one normalized value.".into());
+            };
+            let id = &m.addr[CONTROLS.len()..];
+            let param = Param::from_id(id).ok_or_else(|| format!("Unknown OSC control {id}"))?;
+            param.set_normalized(voice, unit(position)?);
             Ok(true)
         }
         OscPacket::Message(m) if m.addr.starts_with(VOICES) => {
@@ -279,7 +289,7 @@ mod tests {
             ..Remote::default()
         };
         let voices = Preset::all();
-        let mut voice = Preset::robot();
+        let mut voice = Preset::by_name("robot").expect("factory voice");
         send(
             &controller,
             to,
@@ -292,9 +302,18 @@ mod tests {
             XY,
             vec![OscType::Float(0.5), OscType::Float(0.25)],
         );
-        assert!(surface.tick(&voices, &mut voice, (0.75, 0.5)));
+        send(
+            &controller,
+            to,
+            "/voxforge/param/reverb",
+            vec![OscType::Float(0.5)],
+        );
+        assert!(surface.tick(voices, &mut voice, (0.75, 0.5)));
         assert_eq!(voice.name, "cowboy");
-        assert_eq!((voice.formant, voice.distortion), (1.25, 0.25));
+        assert_eq!(
+            (voice.formant, voice.distortion, voice.reverb),
+            (1.25, 0.25, 0.5)
+        );
         let mut data = [0u8; 128];
         for (addr, wanted) in [(INPUT, 0.75), (OUTPUT, 0.5)] {
             let (n, _) = controller.recv_from(&mut data).unwrap();
@@ -313,8 +332,16 @@ mod tests {
             XY,
             vec![OscType::Float(0.1), OscType::Float(2.0)],
         );
-        assert!(!surface.tick(&voices, &mut voice, (0.0, 0.0)));
+        assert!(!surface.tick(voices, &mut voice, (0.0, 0.0)));
         assert_eq!(voice.formant.to_bits(), 1.25f32.to_bits());
         assert!(surface.error.contains("normalized value"));
+        send(
+            &controller,
+            to,
+            "/voxforge/param/nope",
+            vec![OscType::Float(0.5)],
+        );
+        assert!(!surface.tick(voices, &mut voice, (0.0, 0.0)));
+        assert!(surface.error.contains("Unknown OSC control"));
     }
 }

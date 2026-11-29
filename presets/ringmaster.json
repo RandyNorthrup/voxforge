@@ -1,19 +1,22 @@
 {
-  "band_bias": 0.4,
-  "bands": 20,
-  "band_gain": 1.0,
-  "carrier_gain": 1.0,
-  "chorus": 0.0,
-  "distortion": 0.0,
-  "dry_mix": 0,
-  "formant": 1.04,
   "name": "ringmaster",
-  "output_gain": 0.92,
+  "title": "Ringmaster",
+  "tagline": "Big-top showman",
+  "description": "A lifted, theatrical voice filling a circus tent.",
+  "category": "people",
+  "color": [
+    173,
+    200,
+    248
+  ],
+  "engine": "morph",
   "pitch": 2,
-  "waveform": "glottal",
-  "engine": "tracked",
-  "texture": "solo",
-  "contour": 1.0,
-  "vibrato": 0.0,
-  "breath": 0.12
+  "formant": 1.02,
+  "contour": 1.45,
+  "distortion": 0.12,
+  "eq_mid": 3,
+  "eq_mid_hz": 2000,
+  "compression": 0.6,
+  "reverb": 0.24,
+  "room": 0.6
 }

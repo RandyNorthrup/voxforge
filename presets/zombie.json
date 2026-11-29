@@ -1,0 +1,20 @@
+{
+  "name": "zombie",
+  "title": "Zombie",
+  "tagline": "Flat and ragged",
+  "description": "A flat, broken groan with air leaking through it.",
+  "category": "creatures",
+  "color": [
+    176,
+    225,
+    152
+  ],
+  "engine": "morph",
+  "pitch": -3,
+  "formant": 0.85,
+  "growl": 0.9,
+  "breath": 0.3,
+  "contour": 0.35,
+  "distortion": 0.22,
+  "eq_high": -6
+}

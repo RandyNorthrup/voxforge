@@ -1,19 +1,23 @@
 {
-  "band_bias": -0.68,
-  "bands": 20,
-  "band_gain": 1.0,
-  "carrier_gain": 1.0,
-  "chorus": 0.13,
-  "distortion": 0.69,
-  "dry_mix": 0,
-  "formant": 0.62,
   "name": "dragon",
-  "output_gain": 0.92,
-  "pitch": -9,
-  "waveform": "saw",
-  "engine": "tracked",
+  "title": "Dragon",
+  "tagline": "Rumbling throat",
+  "description": "An enormous rumble with hiss, an octave layer and a cave around it.",
+  "category": "creatures",
+  "color": [
+    168,
+    218,
+    218
+  ],
+  "engine": "morph",
+  "pitch": -8,
+  "formant": 0.68,
+  "growl": 0.65,
+  "breath": 0.22,
   "texture": "sub",
-  "contour": 0.54,
-  "vibrato": 0.24,
-  "breath": 0.27
+  "distortion": 0.24,
+  "eq_low": 5,
+  "compression": 0.5,
+  "reverb": 0.2,
+  "room": 0.9
 }
