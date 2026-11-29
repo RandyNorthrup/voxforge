@@ -15,7 +15,7 @@ pub mod render;
 mod spectral;
 pub mod wav;
 
-pub use dsp::{Input, PlayedKeys, Vocoder, POLYPHONY};
+pub use dsp::{Input, PlayedKeys, Vocoder, POLYPHONY, RATES};
 pub use error::{validate, DspError};
 pub use param::Param;
 pub use preset::Preset;

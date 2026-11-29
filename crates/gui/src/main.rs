@@ -343,8 +343,10 @@ impl App {
         let folder = store::recordings_dir().ok_or("Your Music folder could not be found.")?;
         std::fs::create_dir_all(&folder)
             .map_err(|e| format!("Create {}: {e}", folder.display()))?;
+        // The identifier holds only letters, digits, hyphens and underscores,
+        // so it is always a valid file name. A title may not be.
         (1..=MAX_TAKES)
-            .map(|n| folder.join(format!("{} take {n:03}.wav", self.voice.display_title())))
+            .map(|n| folder.join(format!("{}-take-{n:03}.wav", self.voice.name)))
             .find(|path| !path.exists())
             .ok_or_else(|| String::from("The recordings folder is full of takes for this voice."))
     }
@@ -378,9 +380,9 @@ impl App {
             return;
         };
         let suggested = format!(
-            "{} - {}.wav",
+            "{}-{}.wav",
             input.file_stem().unwrap_or_default().to_string_lossy(),
-            self.voice.display_title()
+            self.voice.name
         );
         let Some(output) = rfd::FileDialog::new()
             .set_title("Save the converted recording")

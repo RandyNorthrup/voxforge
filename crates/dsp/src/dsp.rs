@@ -52,6 +52,9 @@ fn follow(level: &mut f32, input: f32, attack: f32, release: f32) {
 /// Up to eight simultaneous notes, ordered by MIDI number.
 pub const POLYPHONY: usize = 8;
 
+/// Sample rates the processor accepts, in Hz.
+pub const RATES: std::ops::RangeInclusive<u32> = 8_000..=768_000;
+
 /// Notes held on a keyboard. Held notes set the pitch of the voice. With no
 /// notes held the voice follows the performer, unless `gate` is set.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -158,13 +161,13 @@ impl Vocoder {
     /// Allocate every buffer for a sample rate before audio starts.
     ///
     /// # Panics
-    /// Panics for a sample rate outside 8 kHz to 768 kHz.
+    /// Panics for a sample rate outside [`RATES`]. Callers that take a rate
+    /// from a device or a file check it first.
     #[must_use]
     pub fn new(rate: f32) -> Self {
-        assert!(
-            (8_000.0..=768_000.0).contains(&rate),
-            "sample rate {rate} is outside 8 kHz to 768 kHz"
-        );
+        #[allow(clippy::cast_precision_loss)] // The bounds are exact in f32.
+        let supported = (*RATES.start() as f32..=*RATES.end() as f32).contains(&rate);
+        assert!(supported, "sample rate {rate} is outside 8 kHz to 768 kHz");
         let chorus_frames =
             index(rate * (CHORUS_SECONDS + CHORUS_SWEEP_SECONDS + CHORUS_HEADROOM_SECONDS));
         Self {

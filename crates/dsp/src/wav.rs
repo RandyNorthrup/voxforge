@@ -4,9 +4,6 @@ use crate::preset::Preset;
 use crate::render::render;
 use std::path::Path;
 
-const MIN_RATE: u32 = 8_000;
-const MAX_RATE: u32 = 768_000;
-
 /// Largest magnitude of a signed sample with the given bit depth.
 fn full_scale(bits: u16) -> f32 {
     f32::from(bits - 1).exp2()
@@ -26,7 +23,7 @@ pub fn read(path: &Path) -> Result<(Vec<f32>, hound::WavSpec), String> {
             "unsupported channel count {channels} (mono or stereo only)"
         ));
     }
-    if !(MIN_RATE..=MAX_RATE).contains(&spec.sample_rate) {
+    if !crate::dsp::RATES.contains(&spec.sample_rate) {
         return Err(String::from(
             "Input WAV sample rate must be between 8 and 768 kHz.",
         ));

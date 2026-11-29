@@ -285,6 +285,13 @@ impl Voice {
         live: &Arc<Live>,
     ) -> Result<Self, String> {
         let current = Arc::clone(&*controls.read().map_err(|_| "Voice controls unavailable")?);
+        if !voxforge_dsp::RATES.contains(&rate) {
+            return Err(format!(
+                "This device runs at {rate} Hz. VoxForge supports {} to {} Hz.",
+                voxforge_dsp::RATES.start(),
+                voxforge_dsp::RATES.end()
+            ));
+        }
         #[allow(clippy::cast_precision_loss)] // PCM sample rates are below 2^24.
         let rate = rate as f32;
         Ok(Self {
@@ -932,6 +939,21 @@ mod tests {
             "released keys return to the 110 Hz robot pitch, got {released} cycles"
         );
         assert_eq!(meters.dropouts(), 0);
+    }
+
+    #[test]
+    fn an_unsupported_device_rate_is_an_error_not_a_crash() {
+        let keys = Arc::new(Performance::default());
+        let live = Arc::new(Live::default());
+        let preset = Arc::new(Preset::by_name("clean").expect("factory voice"));
+        let controls: Controls = Arc::new(RwLock::new(preset));
+        for rate in [0, 4000, 1_000_000] {
+            let error = Voice::new(rate, &controls, &keys, &live)
+                .err()
+                .unwrap_or_else(|| panic!("{rate} Hz must be refused"));
+            assert!(error.contains("supports"), "{error}");
+        }
+        assert!(Voice::new(8000, &controls, &keys, &live).is_ok());
     }
 
     #[test]
