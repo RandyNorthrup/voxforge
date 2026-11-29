@@ -14,10 +14,20 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # stable
         with:
           toolchain: stable
+          components: rustfmt, clippy
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
       - run: cargo build --release --locked --workspace
+      - name: Check the TouchOSC layout against the voice files
+        run: python tools/make_touchosc.py --check
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          & $iscc /DAppVersion=0.0.0 installer\voxforge.iss
+          if ($LASTEXITCODE -ne 0) { throw "Installer build failed." }
       - name: Build the Windows accessibility auditor
         run: dotnet build tools/AccessibilityAudit -c Release -p:RestoreLockedMode=true
   supply-chain:

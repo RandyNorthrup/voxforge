@@ -92,6 +92,7 @@ pub struct Meters {
     input: AtomicU32,
     output: AtomicU32,
     dropouts: AtomicU32,
+    reserve_ms: AtomicU32,
 }
 
 impl Meters {
@@ -110,6 +111,11 @@ impl Meters {
     /// Forget the gaps counted so far.
     fn clear_dropouts(&self) {
         self.dropouts.store(0, Ordering::Relaxed);
+    }
+
+    /// Audio currently waiting for the main playback device, in milliseconds.
+    pub fn reserve_ms(&self) -> u32 {
+        self.reserve_ms.load(Ordering::Relaxed)
     }
 
     fn raise(meter: &AtomicU32, peak: f32) {
@@ -156,6 +162,7 @@ impl Live {
 struct Playback {
     samples: Consumer<f32>,
     prefill: usize,
+    input_rate: u32,
     ratio: f64,
     fraction: f64,
     fill: f64,
@@ -172,6 +179,7 @@ impl Playback {
         Self {
             samples,
             prefill,
+            input_rate,
             ratio: f64::from(input_rate) / f64::from(output_rate),
             fraction: 0.0,
             fill: f64::from(u32::try_from(prefill).expect("bounded prefill")),
@@ -188,11 +196,20 @@ impl Playback {
         meters: Option<&Meters>,
     ) {
         output.fill(T::EQUILIBRIUM);
-        let available = self.samples.slots();
+        let mut available = self.samples.slots();
         let target = f64::from(u32::try_from(self.prefill).expect("bounded prefill"));
-        if self.pair.is_none() {
-            if available < self.prefill {
-                return;
+        let starting = self.pair.is_none();
+        if starting && available < self.prefill {
+            return;
+        }
+        if starting {
+            // Keep only the reserve. Capture usually starts before playback,
+            // and anything older than the reserve would only add delay.
+            while available > self.prefill {
+                if self.samples.pop().is_err() {
+                    break;
+                }
+                available -= 1;
             }
             self.pair = self.samples.pop().ok().zip(self.samples.pop().ok());
             self.fraction = 0.0;
@@ -232,6 +249,10 @@ impl Playback {
         }
         if let Some(meters) = meters {
             Meters::raise(&meters.output, peak);
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            // The fill is a non-negative frame count far below 2^32.
+            let reserve = (self.fill * f64::from(MILLIS) / f64::from(self.input_rate)) as u32;
+            meters.reserve_ms.store(reserve, Ordering::Relaxed);
         }
     }
 }
@@ -715,11 +736,6 @@ impl Session {
         self.meters.dropouts()
     }
 
-    /// Delay added by the playback buffer, in milliseconds.
-    pub const fn buffer_ms() -> u32 {
-        PREFILL_MS
-    }
-
     /// Start writing the processed voice to a WAV file.
     pub fn record(&self, path: &Path) -> Result<Recording, String> {
         let mut reader = self
@@ -1031,6 +1047,30 @@ mod tests {
             );
             assert_eq!(meters.dropouts(), 0);
         }
+    }
+
+    #[test]
+    fn playback_starts_with_only_its_reserve_however_much_was_captured_first() {
+        let (mut tx, rx) = RingBuffer::new(frames_for_ms(48_000, BUFFER_MS));
+        let mut bridge = Playback::new(rx, 48_000, 48_000);
+        let meters = Meters::default();
+        // Capture ran for 200 ms before the playback device asked for audio.
+        for i in 0..9600_u16 {
+            tx.push(f32::from(i) / 9600.0).expect("room");
+        }
+        let mut stereo = [0.0_f32; 960];
+        bridge.render(&mut stereo, 2, Some(&meters));
+        let reserve = frames_for_ms(48_000, PREFILL_MS);
+        // The first frame heard is the one a reserve before the newest.
+        // It fades in, so read it from the queue position instead.
+        assert!(
+            bridge.samples.slots() <= reserve,
+            "{} frames were kept, the reserve is {reserve}",
+            bridge.samples.slots()
+        );
+        assert!(stereo[958] > 0.84, "the oldest capture must be skipped");
+        assert!(meters.reserve_ms() <= PREFILL_MS);
+        assert_eq!(meters.dropouts(), 0);
     }
 
     #[test]

@@ -6,24 +6,81 @@ All notable changes to VoxForge are tracked here. Format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
+VoxForge is now a voice changer. Character voices transform your own voice
+live. In 0.1.0 every voice replaced it with a synthesizer.
+
 ### Added
 
-- Eighteen synthetic character masks across People, Creatures and Machines. Studio presets include pitch-following Singing, Vocal Double, Voiceover and Broadcast, plus Clean talkbox.
-- Polyphonic USB MIDI and on-screen piano, velocity, sustain, pitch bend, eight assignable control changes and soft pickup. MPK mini detection and MIDI Learn work locally.
-- Optional OSC remote control for preset selection, formant/grit XY control and input/output meters. Includes a four-page TouchOSC layout.
-- AccessKit control-tree, contrast, target size and responsive layout checks.
-- Selectable microphone and playback destination, VB-CABLE routing shortcut, independent input/output meters, local demo voice and device errors in the window.
-- Responsive studio layout, keyboard-operable tuning, validated custom preset storage, and a shared source for shipped presets and CLI JSON.
+- Voice transformer engine. It moves pitch and formant independently, so a
+  deeper voice sounds like a larger person and a higher one like a smaller
+  person. It also controls intonation range, growl, whisper, pitch correction
+  to a key and scale, and doubled, harmony and octave layers.
+- A larger voice library in five sections: People, Creatures, Machines,
+  Devices & places, and Studio vocals. New voices include Ring Announcer,
+  Movie Announcer, Giant, Whisper, Pirate, Demon, Telephone, Megaphone,
+  Cathedral, Hard Tune and Harmony.
+- Effects: three-band EQ, low and high cut, ring modulator, bit crusher, echo
+  and reverb, alongside the existing drive, chorus and compressor.
+- Microphone input gain, noise gate and a bypass switch.
+- Save, name, search, import, export and delete your own voices.
+- Recording of the changed voice to WAV, and conversion of existing WAV files
+  from the studio.
+- A second playback device, so you can hear yourself while the voice goes to
+  a virtual cable for Discord, OBS, Zoom or a game.
+- MIDI: polyphonic keys and an on-screen piano that set the sung pitch,
+  pitch bend, sustain, knob assignments with MIDI Learn and soft pickup for
+  every voice control, and pads or program changes that select voices.
+- OSC remote control with a TouchOSC layout, including an address for every
+  voice control.
+- Windows installer that needs no administrator rights, a portable zip and
+  SHA-256 checksums on every release.
+- The studio remembers devices, the selected voice and microphone settings,
+  and writes unexpected failures to a crash log.
+- Command line: 8 to 32-bit PCM and 32-bit float WAV, `--set` to override any
+  control, `--notes` to sing held notes, `--gate`, `--input-gain`,
+  `--list-controls` and `--list-presets --details`.
+- Screen-reader names and states for every control, full keyboard operation,
+  and contrast that meets WCAG 2.2 AA.
 
 ### Changed
 
-- Corrected all six People defaults to a single speech-tracked glottal source.
-  Removed the extra octave from Batman, the harmony from Herald, the doubled
-  voices from Elder and Ringmaster, and automatic vibrato, chorus and drive
-  from the group. The library now identifies these as live vocoder sketches.
+- Batman, Cowboy, Monster, Deep Monster and Alien now transform your real
+  voice. Clean and Singing now keep your natural voice with studio processing.
+  The original synthesized talkbox sound is the new Talkbox voice. Robot stays
+  a synthesizer.
+- Voices are JSON files. Adding a file to `presets/` adds a voice to the
+  studio, the command line and the TouchOSC layout.
+- Stereo WAV files are processed as one centered voice and written to both
+  channels.
+- The studio selects the microphone and playback device you choose, converts
+  between their sample rates, and keeps a 30 ms reserve so one late buffer
+  does not interrupt the audio.
 
-- Replaced the original weak wet signal with spectral-envelope resynthesis. Factory masks regenerate both pitched speech and consonants. Natural vocal processing is explicitly selectable.
-- Live audio uses bounded sample transfer, sample format conversion and clock compensation. WAV processing compensates the spectral analysis delay.
+### Fixed
+
+- Touching a MIDI key or pad no longer silences the voice until the app is
+  restarted. Releasing every key returns to your own pitch.
+- Turning a MIDI knob or dragging a slider no longer cuts into the audio.
+- Brief audio buffer overruns are counted quietly. They used to stop on
+  screen as a microphone error.
+- MIDI devices are scanned in the background, so a slow driver cannot stall
+  the window.
+- The release badge in the README points at the latest release.
+
+### Removed
+
+- The fixed voice count in the library heading and documentation.
+- `custom.json` in the working folder. Saved voices live in
+  `%LOCALAPPDATA%\VoxForge\voices`. Use **Import…** to bring in an older file.
+
+### Notes
+
+- The installer and executables are not code-signed. Windows SmartScreen may
+  ask for confirmation on first run.
+- VoxForge changes the sound of a voice. Accent, wording and delivery remain
+  the performer's.
 
 ## [0.1.0] - 2026-11-28
 
@@ -50,3 +107,7 @@ DSP core.
 - Transitive unmaintained warnings from `egui` tracked via `cargo audit`;
   revisit before 1.0.
 - Live latency target under 50 ms; listening checks pending at M2.
+
+[Unreleased]: https://github.com/RandyNorthrup/voxforge/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/RandyNorthrup/voxforge/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/RandyNorthrup/voxforge/releases/tag/v0.1.0

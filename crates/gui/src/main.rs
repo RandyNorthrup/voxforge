@@ -853,7 +853,7 @@ impl App {
                     "{} Hz in · {} Hz out · voice delay {engine:.0} ms + {} ms buffer",
                     s.rates.0,
                     s.rates.1,
-                    Session::buffer_ms()
+                    s.meters.reserve_ms()
                 ),
             );
             let gaps = s.gaps();

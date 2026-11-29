@@ -4,132 +4,176 @@
 
 # VoxForge
 
-Windows live voice studio with 18 character masks, five studio vocals, an on-screen piano and USB MIDI performance controls. Audio processing runs on your PC.
+A live voice changer for Windows. Speak into your microphone and come out as Batman, a cowboy, a ring announcer, a dragon or a robot, with studio vocals, effects, MIDI control and recording built in. All audio stays on your PC.
 
-[![Build](https://img.shields.io/github/actions/workflow/status/RandyNorthrup/voxforge/ci.yml?branch=main)](https://github.com/RandyNorthrup/voxforge/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/RandyNorthrup/voxforge)](https://github.com/RandyNorthrup/voxforge/releases)
+[![Build](https://img.shields.io/github/actions/workflow/status/RandyNorthrup/voxforge/ci.yml?branch=main&label=build)](https://github.com/RandyNorthrup/voxforge/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/RandyNorthrup/voxforge)](https://github.com/RandyNorthrup/voxforge/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/RandyNorthrup/voxforge/total)](https://github.com/RandyNorthrup/voxforge/releases)
 [![Stars](https://img.shields.io/github/stars/RandyNorthrup/voxforge)](https://github.com/RandyNorthrup/voxforge/stargazers)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-![Rust](https://img.shields.io/badge/Rust-1.99.1-orange)
+[![License](https://img.shields.io/github/license/RandyNorthrup/voxforge)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%20and%2011-blue)
 
 </div>
 
-## Start a session
+## Install
 
-1. Open **voxforge-gui.exe**. Choose your microphone under **Input source** and headphones under **Send output to**. Choose **Demo voice** to audition the cast without a microphone.
-2. Pick a voice and press **Start live**. Switch voices while speaking. The two meters show the level entering and leaving VoxForge.
-3. Leave **Hands-free** selected for ordinary speech or singing. Hold notes on a MIDI controller or the on-screen piano to play the carrier. In **Play notes**, releasing the keys mutes the synthesized voice. **Hands-free** restores continuous sound.
-4. Open **Fine tuning** for the voice engine, dry mix, effects, and gain. **Save custom** and **Load custom** use `custom.json` in the working folder. Tab and Enter operate controls, and the sliders accept arrow keys.
+1. Download **VoxForge-Setup-x.y.z.exe** from the [latest release](https://github.com/RandyNorthrup/voxforge/releases/latest).
+2. Run it. It installs for your user account and needs no administrator rights.
+3. Open **VoxForge** from the Start menu.
 
-## Voice library
+The installer is not code-signed yet. If Windows SmartScreen appears, choose **More info**, then **Run anyway**. Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
 
-| Collection | Factory sounds |
-| --- | --- |
-| People | Batman, Cowboy, Detective, Elder, Herald, Ringmaster |
-| Creatures | Alien, Monster, Deep Monster, Goblin, Wraith, Dragon, Pixie |
-| Machines | Robot, Android, Arcade, Mission Control, Synth Choir |
-| Studio vocals | Clean, Singing, Vocal Double, Voiceover, Broadcast |
+Prefer no installer? Download **VoxForge-x.y.z-windows-x64.zip** from the same page, unzip it anywhere and run `voxforge-gui.exe`. To remove VoxForge, use **Settings → Apps → Installed apps**, or delete the unzipped folder.
 
-Every factory sound uses a synthetic source. The microphone supplies the changing speech spectrum. Each character has its own combination of carrier, register, resonance, noise and movement. The dry voice starts at zero. Singing and narration follow your pitch. **Fine tuning → Voice engine → Natural vocal** keeps the original voice for a conventionally processed take.
+## Quick start
 
-The six **People** presets are live vocoder sketches. They use one pitch-following source with chorus, automatic vibrato and distortion off. Your spoken accent and timing carry through. Convincing character replacement, including a Southern drawl or a trailer narrator's delivery from a neutral read, is a separate performance target under audition.
+1. Under **Input source**, choose your microphone. Under **Send output to**, choose your headphones. No microphone handy? Choose **Demo voice**.
+2. Pick a voice from the library and press **Start live**. Switch voices while you talk.
+3. Wear headphones. Speakers feed the changed voice back into the microphone.
+4. If the room is noisy, turn on **Noise gate**. Use **Bypass** to compare with your own voice.
 
-## Play a MIDI controller
+Your devices, voice and microphone settings are remembered for next time.
 
-Connect the controller before opening VoxForge or choose it from **MIDI input**. VoxForge selects an available **MPK mini** on launch. The piano highlights held notes, including notes sustained with a pedal. The octave buttons move the on-screen range. Hold a key with the pointer, or Tab to a piano key and hold Space or Enter. Enable **Latch keys** to build a chord one key at a time. Tap again or use **Release keys**. Up to eight notes sound together. The pitch wheel bends two semitones each way.
+## Use it in Discord, OBS, Zoom and games
 
-The default knob assignments use absolute control changes. In **Fine tuning → MIDI knob assignments**, choose **Learn** for a control and turn a physical knob. Move through its current value to pick it up. This prevents a gain jump when switching presets. Learned assignments are stored under `%LOCALAPPDATA%\VoxForge\midi-controls.json`.
+Other apps hear VoxForge through a virtual audio cable. [VB-CABLE](https://vb-audio.com/Cable/) is free and works well.
 
-| CC | Live control | CC | Live control |
-| --- | --- | --- | --- |
-| 70 | Formant | 74 | Vibrato |
-| 71 | Brightness | 75 | Breath |
-| 72 | Drive | 76 | Compression |
-| 73 | Chorus | 77 | Output gain |
+1. Install VB-CABLE and restart VoxForge.
+2. Click **Use in other apps**. VoxForge sends the changed voice to **CABLE Input** and keeps playing it on your headphones under **Also hear it on**.
+3. In the other app, choose **CABLE Output** as the microphone.
+4. Press **Start live**.
 
-## Record into another app
+Any virtual cable works the same way: choose its playback side under **Send output to** and its recording side in the other app.
 
-1. Choose your physical mic in VoxForge.
-2. Click **Record in another app**. With VB-CABLE installed, this selects **CABLE Input** as the playback destination.
-3. In the recorder or DAW, select **CABLE Output** as its microphone, arm an audio track, then press **Start live** in VoxForge and record. Use the recorder's headphone monitoring if you want to hear the take.
-4. Stop the live session to change devices. **Refresh** updates the audio device lists. Other virtual cables work by selecting their playback side here and their capture side in the recorder.
+## What a voice is
 
-A Windows virtual cable must already be installed for this workflow. The physical headphone route works independently. [VB-Audio installation and routing guide](https://vb-audio.com/Cable/)
+VoxForge reshapes your own voice as you speak. Each voice combines:
+
+- **Pitch and formant.** Pitch moves the note. Formant changes the apparent size of the speaker without changing the note, which is the difference between a deep voice and a slowed-down tape.
+- **Intonation.** Flatten your delivery toward a monotone or exaggerate its rise and fall.
+- **Growl and whisper.** Gravel from unsteady vocal pulses, and breath in place of voiced sound.
+- **Tone and grit.** Three-band EQ, band limits for phones and radios, drive, bit crush and ring modulation.
+- **Space.** Chorus, echo and reverb.
+
+The library is organized as **People**, **Creatures**, **Machines**, **Devices & places** and **Studio vocals**. People and creatures transform your real voice. Machines such as Robot and Talkbox replace it with a synthesizer shaped by your words. Studio vocals include pitch correction, harmony and doubling.
+
+VoxForge changes how you sound. The accent, wording and performance stay yours: the Cowboy voice gives you the dusty tone, and the drawl is up to you.
+
+## Make your own voices
+
+Open **Voice controls**, adjust any slider and type a name next to **Save as**. Saved voices appear under **My voices**. **Export…** writes a voice as a small JSON file you can share, and **Import…** loads one.
+
+Every built-in voice is a JSON file in [`presets/`](presets/). A voice file needs only the settings that differ from neutral:
+
+```json
+{
+  "name": "radio-villain",
+  "title": "Radio Villain",
+  "engine": "morph",
+  "pitch": -3,
+  "formant": 0.9,
+  "growl": 0.3,
+  "low_cut": 300,
+  "high_cut": 3400
+}
+```
+
+Run `voxforge-cli --list-controls` for every control and its range.
+
+## Keyboard, MIDI and pads
+
+Connect a MIDI keyboard and choose it under **MIDI input**. The on-screen piano works without one.
+
+- **Notes.** Hold notes while you speak and the voice sings them. Hold a chord for harmony. Let go and the voice follows your own pitch again. **Mute between notes** gives classic vocoder playing, where the voice sounds only while a key is held.
+- **Pitch wheel.** Bends two semitones each way.
+- **Knobs.** CC 70 to 77 control pitch, formant, growl, whisper, drive, echo, reverb and output gain. The mod wheel controls vibrato. Open **MIDI assignments**, choose **Learn** and turn a knob to reassign any control. A knob takes over once it passes the value on screen, so switching voices never causes a jump.
+- **Pads and program changes.** Choose **Assign a pad** and strike a pad on MIDI channel 10 to jump to the selected voice. Unassigned program changes step through the library in order.
+
+## Record and convert
+
+- **Record** captures the changed voice to a WAV file in `Music\VoxForge` while a session is live.
+- **Convert a file…** applies the selected voice to an existing WAV recording.
+
+The command line does the same for scripts and batch jobs. It is installed next to the app as `voxforge-cli.exe`:
+
+```powershell
+voxforge-cli --list-presets --details
+voxforge-cli --preset batman --input in.wav --output out.wav
+voxforge-cli --preset cowboy --set pitch=-4 --set reverb=0.2 --input in.wav --output out.wav
+voxforge-cli --preset-file presets/cowboy.json --input in.wav --output out.wav
+voxforge-cli --preset hard-tune --notes 57,64 --gate -45 --input in.wav --output out.wav
+```
+
+Input may be mono or stereo, 8 to 32-bit PCM or 32-bit float. The output keeps the input's format and length.
 
 ## TouchOSC remote
 
-Open the supplied [VoxForge control surface](assets/VoxForge.touchosc) in TouchOSC. Its four pages cover the full voice library. Each page has preset buttons, a formant/grit XY pad and two level meters.
+Open the supplied [control surface](assets/VoxForge.touchosc) in TouchOSC (installed under `extras`). Each library section has a page of voice buttons, a formant and drive pad and two level meters.
 
-1. In VoxForge, expand **OSC remote**. Enter the tablet's private IPv4 address and receive port, for example `192.168.1.50:9001`. For a controller on the same PC, use `127.0.0.1:9001`.
-2. Click **Connect OSC** and read the listening address shown. In TouchOSC, set its OSC host and send port to that address. Set its receive port to the one entered in VoxForge.
-3. Select a sound, then drag horizontally for speaker size and vertically for drive. Start a live audio session for meter feedback. **Disconnect OSC** releases the socket. Each launch starts with OSC off.
+1. In VoxForge, expand **OSC remote**. Enter the tablet's private IPv4 address and receive port, for example `192.168.1.50:9001`.
+2. Click **Connect OSC** and read the listening address shown. Enter it as the host and send port in TouchOSC.
 
 | OSC address | Payload |
 | --- | --- |
-| `/voxforge/preset/<preset-name>` | Float 1 on press, 0 on release |
-| `/voxforge/xy` | Two floats from 0 to 1, formant then drive |
-| `/voxforge/meter/input`, `/voxforge/meter/output` | Returned linear peak levels from 0 to 1, up to 10 updates per second |
+| `/voxforge/preset/<voice-name>` | Float 1 selects the voice |
+| `/voxforge/param/<control>` | One float from 0 to 1, for example `/voxforge/param/reverb` |
+| `/voxforge/xy` | Two floats from 0 to 1: formant, then drive |
+| `/voxforge/meter/input`, `/voxforge/meter/output` | Sent back: peak levels from 0 to 1 |
 
-Use a trusted private network for tablet control. VoxForge accepts messages from the configured controller IP and supports immediate OSC bundles. UDP carries controls and meter values. Microphone audio follows the selected audio device. [TouchOSC connection settings](https://hexler.net/touchosc/manual/connections-osc)
+OSC is off until you connect it, and VoxForge accepts messages only from the controller address you entered. Use a trusted private network.
+
+## Latency
+
+The voice transformer adds 20 to 40 ms depending on the voice, shown in the session panel as **voice delay**, plus a 30 ms playback buffer and whatever your audio devices add. Most voices in **Devices & places**, and the Clean, Voiceover, Broadcast and Concert Hall studio vocals, use your natural voice with effects only and add no voice delay.
 
 ## Accessibility
 
-The studio targets the applicable WCAG 2.2 AA criteria for desktop software. AccessKit exposes the interface to Windows UI Automation. Use Tab and Shift+Tab to navigate, Enter or Space to activate controls, and the arrow keys to adjust sliders. Ctrl+plus and Ctrl+minus change the interface scale. At narrow widths the session stacks vertically. The demo reads “Check one, two. This is my voice in Vox Forge. From a robot to a radio voice. Testing, one, two.”
+Every control has a name and state for screen readers through Windows UI Automation. Tab and Shift+Tab move between controls, Enter or Space activates them and the arrow keys adjust sliders. Ctrl+plus and Ctrl+minus scale the interface, and narrow windows stack into one column. Text and control outlines meet WCAG 2.2 AA contrast.
 
-Developers can run `tools/AccessibilityAudit` with .NET 8 for a read-only Axe.Windows scan of an existing studio process. Pass the process ID as its only argument. The audit checks for the actual transport before accepting a result. The verification report records the screens, tools and checks performed. [W3C WCAG2ICT guidance](https://www.w3.org/TR/wcag2ict-22/) · [Windows accessibility tooling](https://accessibilityinsights.io/docs/windows/overview/)
+## Troubleshooting
 
-## Build and process files
+- **No sound.** Check the two level meters. No input level means the wrong microphone is selected. Input but no output means **Mute between notes** is on with no key held, or the output gain is at zero.
+- **Echo or howling.** Use headphones, or turn on **Noise gate**.
+- **Clicks or gaps.** The session panel counts short audio gaps. Close CPU-heavy apps, and prefer a wired headset to Bluetooth.
+- **The other app hears nothing.** Its microphone must be **CABLE Output**, and VoxForge must be live.
+- **Something went wrong.** VoxForge writes unexpected failures to `%LOCALAPPDATA%\VoxForge\crash.log`. Attach it to a [bug report](https://github.com/RandyNorthrup/voxforge/issues).
 
-From the repository root with Rust and the Windows C++ build tools installed:
+## Build from source
+
+With [Rust](https://rustup.rs) and the Visual Studio C++ build tools installed:
 
 ```powershell
 cargo build --release --workspace
 cargo run -p voxforge-gui --release
-cargo run -p voxforge-cli -- --list-presets
 ```
 
-The executables are in `target\release`. For a mono or stereo 16-bit PCM WAV named `in.wav`, run either command:
-
-```powershell
-cargo run -p voxforge-cli -- --preset cowboy --input in.wav --output out.wav
-cargo run -p voxforge-cli -- --preset-file presets/cowboy.json --input in.wav --output out.wav
-```
-
-The factory JSON files in [presets](presets/) are also compiled into the app. Older custom files load with compatible defaults. Live and file processing share the same processor. WAV renders compensate for its spectral analysis window and preserve the input length.
-
-## Development
+The executables are written to `target\release`. Before sending a change, run the same checks as CI:
 
 ```powershell
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cargo build --release --workspace
 cargo audit
 cargo deny check
 cargo machete
-gitleaks detect --no-git --verbose
+python tools/make_touchosc.py --check
 ```
-
-Project layout:
 
 ```text
-crates/dsp    pure DSP: presets, channel vocoder, fx chain
-crates/cli    file-based CLI (clap + hound)
-crates/gui    live GUI (eframe + cpal)
-presets/      built-in preset JSON files
+crates/dsp    voice engine, effects, voice files, WAV conversion
+crates/cli    command line
+crates/gui    studio app: audio devices, MIDI, OSC, library
+presets/      one JSON file per built-in voice
+installer/    Inno Setup script for the Windows installer
+tools/        TouchOSC layout generator and accessibility audit
 ```
 
-See [`PROJECT_BRIEF.md`](PROJECT_BRIEF.md) for the product contract and [`PLAN.md`](PLAN.md) for architecture, gates, and red-drill evidence.
+Adding a voice means adding one file to `presets/` and running `python tools/make_touchosc.py`. See [`PROJECT_BRIEF.md`](PROJECT_BRIEF.md) for the product contract, [`PLAN.md`](PLAN.md) for the architecture and [`docs/verification`](docs/verification/) for how the voices were measured.
 
-## Security
+## Security and privacy
 
-See [`SECURITY.md`](SECURITY.md) for vulnerability reporting. Codex Security and supply-chain checks run in CI (see [`.github/workflows/`](.github/workflows/)).
+No account, no telemetry and no network use unless you connect the OSC remote. See [`SECURITY.md`](SECURITY.md) to report a vulnerability.
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE). If the file is missing, the workspace crates declare `license = "MIT"`.
-
-## Release status
-
-Windows beta. Device buffering affects live latency. See the [verification notes](docs/verification/) for tested routes, controller behavior, and the limits of the listening checks.
+MIT. See [`LICENSE`](LICENSE).
