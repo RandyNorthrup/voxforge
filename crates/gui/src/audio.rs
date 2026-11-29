@@ -1030,13 +1030,16 @@ mod tests {
         let preset = Preset::by_name("clean").expect("factory voice");
         let controls: Controls = Arc::new(RwLock::new(Arc::new(preset.clone())));
         let mut voice = Voice::new(48_000, &controls, &keys, &live).expect("voice");
+        // The same voice with nobody touching it, for comparison.
+        let steady: Controls = Arc::new(RwLock::new(Arc::new(preset.clone())));
+        let mut reference = Voice::new(48_000, &steady, &keys, &live).expect("voice");
         let mut phase = 0.0_f32;
         let mut worst = 0.0_f32;
-        let mut previous = 0.0_f32;
         for block in 0..60_u8 {
             // A knob moving on every block, as a MIDI controller would.
             let mut turned = preset.clone();
             turned.output_gain = 0.9 + 0.001 * f32::from(block);
+            let gain = turned.output_gain / preset.output_gain;
             *controls.write().expect("controls") = Arc::new(turned);
             let mut dry = [0.0_f32; BLOCK];
             for x in &mut dry {
@@ -1044,21 +1047,20 @@ mod tests {
                 *x = 0.4 * (phase * std::f32::consts::TAU).sin();
             }
             let mut wet = [0.0_f32; BLOCK];
+            let mut expected = [0.0_f32; BLOCK];
             voice.process(&dry, &mut wet);
+            reference.process(&dry, &mut expected);
             if block > 4 {
-                for &sample in &wet {
-                    worst = worst.max((sample - previous).abs());
-                    previous = sample;
+                for (heard, wanted) in wet.iter().zip(expected) {
+                    worst = worst.max((heard - wanted * gain).abs());
                 }
-            } else {
-                previous = wet[BLOCK - 1];
             }
         }
-        // A 200 Hz tone at this level moves about 0.012 per sample. A held
-        // or restarted block would jump by far more.
+        // Only the gain may differ. A restarted voice or a crossfade from a
+        // held sample on each change would pull the waveform far off.
         assert!(
-            worst < 0.03,
-            "control changes glitched the audio by {worst}"
+            worst < 0.002,
+            "control changes disturbed the audio by {worst}"
         );
     }
 

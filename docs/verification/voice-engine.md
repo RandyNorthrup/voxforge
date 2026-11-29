@@ -98,6 +98,36 @@ were read from capture timestamps of two devices and are good to about
 10 ms. Monitoring on headphones does not pass through the cable and is
 shorter, and was not measured.
 
+## Red drills
+
+Each defect below was injected alone, the named test failed, the file was
+restored byte for byte and the test passed again.
+
+| Injected defect | Test that failed |
+|---|---|
+| Transformer ignores the formant setting | `formant_moves_without_moving_the_pitch` |
+| Transformer ignores the pitch setting | `pitch_moves_without_moving_the_vowel` |
+| Batman switched back to a synthesizer engine | `people_and_creatures_transform_the_real_voice` |
+| A played note turns on the key gate (the old silent-voice bug) | `playing_a_note_never_turns_on_the_key_gate` |
+| Every control change restarts the voice crossfade (the old knob glitch) | `turning_a_control_does_not_interrupt_the_audio` |
+| A failed MIDI scan forgets the chosen controller | `a_failed_scan_keeps_the_remembered_controller` |
+| Out-of-range values in a voice file are accepted | `rejects_every_control_outside_its_range_and_non_finite_values` |
+
+The fifth drill first survived, because the test only looked for sample
+jumps. The test now compares against an untouched copy of the same voice.
+
+## Independent review
+
+Two read-only review passes by Grok (xAI), one over the DSP and one over
+the studio code, ran against the 0.2.0 branch. The DSP pass confirmed the
+pitch-mark ring and the pitch analysis stay in bounds at every supported
+rate and raised three issues. The studio pass raised seven. All ten were
+fixed with tests where the behavior is testable: saved devices and MIDI
+ports surviving an unplug, a leaked demo thread on a failed start, recorder
+start and stop races, stale pad assignments, an alignment search that could
+read past written audio at high sample rates, a panic path for unsupported
+sample rates, and the key gate after a reset.
+
 ## Not verified
 
 - Critical listening to any voice.

@@ -165,9 +165,10 @@ impl Vocoder {
     /// from a device or a file check it first.
     #[must_use]
     pub fn new(rate: f32) -> Self {
-        #[allow(clippy::cast_precision_loss)] // The bounds are exact in f32.
-        let supported = (*RATES.start() as f32..=*RATES.end() as f32).contains(&rate);
-        assert!(supported, "sample rate {rate} is outside 8 kHz to 768 kHz");
+        assert!(
+            Self::supports(rate),
+            "sample rate {rate} is outside 8 kHz to 768 kHz"
+        );
         let chorus_frames =
             index(rate * (CHORUS_SECONDS + CHORUS_SWEEP_SECONDS + CHORUS_HEADROOM_SECONDS));
         Self {
@@ -202,9 +203,23 @@ impl Vocoder {
         }
     }
 
+    /// Whether a sample rate is inside [`RATES`].
+    #[must_use]
+    pub fn supports(rate: f32) -> bool {
+        #[allow(clippy::cast_precision_loss)] // The bounds are exact in f32.
+        let range = *RATES.start() as f32..=*RATES.end() as f32;
+        range.contains(&rate)
+    }
+
     /// Clear the preceding voice without reallocating the audio buffers.
     /// Held keys and microphone settings stay in place.
     pub fn reset(&mut self) {
+        // Settle the key gate where the held keys put it.
+        self.key_gate = if self.keys.gate && self.note_count == 0 {
+            0.0
+        } else {
+            1.0
+        };
         self.mic_gate.reset();
         self.spectral.reset();
         self.morph.reset();
@@ -455,12 +470,18 @@ impl Vocoder {
     /// Process a mono block with a validated preset.
     ///
     /// The rate normally matches the one given to [`Vocoder::new`]. A different
-    /// rate rebuilds the processor, which allocates and clears its state.
+    /// supported rate rebuilds the processor, which allocates and clears its
+    /// state, so live callers keep one rate per processor. A rate outside
+    /// [`RATES`] produces silence.
     ///
     /// # Panics
     /// Panics if the input and output lengths differ.
     pub fn process_block(&mut self, input: &[f32], output: &mut [f32], preset: &Preset, rate: f32) {
         assert_eq!(input.len(), output.len(), "input/output length mismatch");
+        if !Self::supports(rate) {
+            output.fill(0.0);
+            return;
+        }
         if rate.to_bits() != self.rate.to_bits() {
             let (keys, settings) = (self.keys, self.input);
             *self = Self::new(rate);

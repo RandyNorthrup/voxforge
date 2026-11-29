@@ -461,6 +461,56 @@ fn switching_rates_rebuilds_the_processor_and_keeps_held_keys() {
 }
 
 #[test]
+fn an_unsupported_rate_gives_silence_and_leaves_the_processor_usable() {
+    let preset = voice("deeper-voice");
+    let input = sine_block(4800, 150.0, RATE);
+    let mut processor = Vocoder::new(RATE);
+    let mut output = vec![0.5; input.len()];
+    for bad in [f32::NAN, f32::INFINITY, -48_000.0, 0.0, 4000.0, 1.0e7] {
+        processor.process_block(&input, &mut output, &preset, bad);
+        assert!(
+            output.iter().all(|x| x.to_bits() == 0.0_f32.to_bits()),
+            "rate {bad} must be muted"
+        );
+        output.fill(0.5);
+    }
+    let mut heard = vec![0.0; 48_000];
+    processor.process_block(&sine_block(48_000, 150.0, RATE), &mut heard, &preset, RATE);
+    assert!(
+        energy(&heard[24_000..]) > 1.0,
+        "the processor must keep working"
+    );
+}
+
+#[test]
+fn reset_settles_the_key_gate() {
+    let preset = voice("robot");
+    let input = sine_block(4800, 150.0, RATE);
+    let mut output = vec![0.0; input.len()];
+    let mut processor = Vocoder::new(RATE);
+    processor.set_keys(PlayedKeys {
+        gate: true,
+        ..PlayedKeys::default()
+    });
+    // One short block leaves the gate part of the way closed.
+    processor.process_block(&input[..64], &mut output[..64], &preset, RATE);
+    processor.reset();
+    processor.set_keys(PlayedKeys::default());
+    processor.reset();
+    processor.process_block(&input, &mut output, &preset, RATE);
+    let mut fresh = Vocoder::new(RATE);
+    let mut expected = vec![0.0; input.len()];
+    fresh.process_block(&input, &mut expected, &preset, RATE);
+    assert!(
+        output
+            .iter()
+            .zip(&expected)
+            .all(|(a, b)| a.to_bits() == b.to_bits()),
+        "a reset processor must sound like a new one"
+    );
+}
+
+#[test]
 fn every_voice_runs_at_common_device_rates() {
     for rate in [16_000.0, 22_050.0, 44_100.0, 96_000.0, 192_000.0] {
         let input = sine_block(index(rate * 0.2), 170.0, rate);

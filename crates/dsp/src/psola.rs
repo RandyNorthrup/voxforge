@@ -305,7 +305,10 @@ impl Morph {
             }
             tau += stride;
         }
-        for tau in (best.0 - stride + 1)..(best.0 + stride) {
+        // Refine around the coarse winner, inside the range already heard.
+        let low = (best.0 - stride + 1).max(base - reach);
+        let high = (best.0 + stride - 1).min(base + reach);
+        for tau in low..=high {
             let s = score(tau);
             if s > best.1 {
                 best = (tau, s);
