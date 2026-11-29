@@ -6,6 +6,11 @@ All notable changes to VoxForge are tracked here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `SHA256SUMS.txt` on releases uses line feeds, so `sha256sum -c` accepts it.
+  The 0.2.0 file was replaced with a corrected copy carrying the same hashes.
+
 ## [0.2.0] - 2026-11-29
 
 VoxForge is now a voice changer. Character voices transform your own voice

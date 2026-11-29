@@ -48,9 +48,11 @@ jobs:
           Compress-Archive -Path $folder -DestinationPath "dist\VoxForge-$version-windows-x64.zip"
           Remove-Item -Recurse -Force $folder
           Push-Location dist
-          Get-ChildItem -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" } | ForEach-Object {
+          $sums = Get-ChildItem -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" } | ForEach-Object {
             "{0}  {1}" -f (Get-FileHash $_.Name -Algorithm SHA256).Hash.ToLower(), $_.Name
-          } | Set-Content -Encoding ascii SHA256SUMS.txt
+          }
+          # Line feeds only, so `sha256sum -c SHA256SUMS.txt` accepts the file.
+          [IO.File]::WriteAllText("$PWD\SHA256SUMS.txt", ($sums -join "`n") + "`n")
           Get-Content SHA256SUMS.txt
           Pop-Location
       - name: Write release notes from the changelog
