@@ -64,3 +64,5 @@ point here instead of duplicating policy.
 
 - Commit after green gates. One commit per logical group. Never rewrite
   history, amend, or force-push.
+- `main` is protected. Work on a branch and open a pull request. It merges
+  once the `quality`, `supply-chain` and `secrets` checks pass.

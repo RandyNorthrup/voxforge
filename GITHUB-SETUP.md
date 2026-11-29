@@ -40,16 +40,40 @@ Releases use the built-in `GITHUB_TOKEN` and need no extra secret.
 
 ## Branch protection
 
-Recommended for `main`: require a pull request and the `quality`,
-`supply-chain` and `secrets` checks.
+`main` is protected (set 2026-11-29):
+
+- Changes arrive through a pull request. No approving review is required,
+  because the project has one maintainer.
+- The `quality`, `supply-chain` and `secrets` checks must pass.
+- Review conversations must be resolved.
+- Force pushes and branch deletion are blocked.
+- The rules apply to administrators too.
+
+To change them: **Settings → Branches**, or
+`gh api repos/RandyNorthrup/voxforge/branches/main/protection`.
+
+## Security and quality scanning
+
+Enabled on GitHub (set 2026-11-29):
+
+| Feature | What it does |
+|---|---|
+| CodeQL default setup, extended query suite | Scans Rust and the workflow files for security and quality problems on pushes, pull requests and a weekly schedule |
+| Secret scanning with push protection | Blocks pushes that contain recognized credentials |
+| Dependabot alerts and security updates | Reports vulnerable dependencies and opens pull requests that fix them |
+| Dependabot version updates | Weekly Cargo updates (`.github/dependabot.yml`) |
+| Private vulnerability reporting | Lets researchers report privately, as `SECURITY.md` describes |
+
+Results appear under the repository's **Security** tab.
 
 ## Workflows
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` quality | push, pull request | Format, strict lint, tests, release build, TouchOSC layout check, installer build, accessibility tool build |
-| `ci.yml` supply-chain | push, pull request | `cargo audit`, `cargo deny check`, `cargo machete` |
-| `ci.yml` secrets | push, pull request | gitleaks over the full history |
+| `ci.yml` quality | pull request, push to `main` | Format, strict lint, tests, release build, TouchOSC layout check, installer build, accessibility tool build |
+| `ci.yml` supply-chain | pull request, push to `main` | `cargo audit`, `cargo deny check`, `cargo machete` |
+| `ci.yml` secrets | pull request, push to `main` | gitleaks over the full history |
+| CodeQL (managed by GitHub) | pull request, push to `main`, weekly | Security and quality analysis |
 | `codex-security.yml` | Mondays 07:23 UTC, manual | Codex Security repository scan |
 | `release.yml` | tag `v*.*.*` | Tests, release build, installer, portable zip, checksums, GitHub release with notes from `CHANGELOG.md` |
 
@@ -61,7 +85,7 @@ Dependabot checks Cargo dependencies weekly (`.github/dependabot.yml`).
    and `crates/gui/Cargo.toml`, and run `cargo build` so `Cargo.lock` follows.
 2. Move the `Unreleased` notes in `CHANGELOG.md` under a `## [x.y.z] - date`
    heading. The release notes are copied from that section.
-3. Merge to `main`, then tag and push:
+3. Merge the pull request to `main`, then tag and push:
 
 ```powershell
 git tag v0.2.0
