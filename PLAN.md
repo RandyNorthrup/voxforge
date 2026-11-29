@@ -105,7 +105,9 @@ All versions are pinned in `Cargo.toml` and locked in `Cargo.lock`.
 | TouchOSC layout | `python tools/make_touchosc.py --check` |
 | Installer | `ISCC installer\voxforge.iss` |
 
-CI runs all of them on every push and pull request. The release workflow
+CI runs all of them on every pull request and on `main`, and `main` only
+accepts pull requests whose checks pass. GitHub also runs CodeQL, secret
+scanning and Dependabot (see [`GITHUB-SETUP.md`](./GITHUB-SETUP.md)). The release workflow
 runs on a `v*.*.*` tag, checks the tag against the crate version, and
 publishes the installer, the portable zip and `SHA256SUMS.txt`.
 

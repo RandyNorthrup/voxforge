@@ -1,9 +1,15 @@
 name: CI
 on:
   push:
+    branches:
+      - main
   pull_request:
 permissions:
   contents: read
+# A newer commit on the same branch or pull request replaces the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   quality:
     runs-on: windows-latest
