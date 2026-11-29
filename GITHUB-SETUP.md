@@ -6,18 +6,22 @@ repository.
 ## Repository
 
 - Visibility: Public
-- Description: Live voice changer for Windows. Become Batman, a cowboy, a
-  dragon or a robot in real time, with studio vocals, effects, MIDI control
-  and recording. Studio app and CLI, written in Rust.
-- Topics: voice-changer, voice-effects, voice-modulator, real-time-audio,
-  pitch-shift, formant, vocoder, autotune, audio-effects, midi, osc,
-  streaming, windows, rust, egui, cpal, cli, open-source
+- Description: Real-time voice changer for Windows. Turn your own voice into
+  Batman, a cowboy, a dragon or a robot live, with pitch and formant
+  shifting, autotune, effects, MIDI control and recording. Works with
+  Discord, OBS and games through a virtual cable. Installer, studio app and
+  CLI, written in Rust.
+- Website: https://github.com/RandyNorthrup/voxforge/releases/latest
+- Topics (GitHub allows 20): audio-effects, autotune, cli, discord, egui,
+  formant, midi, obs, osc, pitch-correction, pitch-shift, real-time-audio,
+  rust, streaming, vocoder, voice-changer, voice-effects, voice-modulator,
+  voice-transformer, windows
 - License: MIT
 
-Apply the description and topics from a signed-in shell:
+Change them from a signed-in shell:
 
 ```powershell
-gh repo edit RandyNorthrup/voxforge --description "Live voice changer for Windows. Become Batman, a cowboy, a dragon or a robot in real time, with studio vocals, effects, MIDI control and recording. Studio app and CLI, written in Rust."
+gh repo edit RandyNorthrup/voxforge --description "New description" --add-topic new-topic --remove-topic old-topic
 ```
 
 ## Social preview
