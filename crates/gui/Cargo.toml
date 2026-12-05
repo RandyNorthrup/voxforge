@@ -16,7 +16,7 @@ rtrb = "=0.4.1"
 midir = "=0.11.2"
 rosc = { version = "=0.11.4", default-features = false }
 eframe = "=0.37.0"
-egui = "=0.37.0"
+egui = "=0.38.0"
 hound = "=3.5.1"
 rfd = { version = "=0.18.0", default-features = false }
 serde = { version = "=1.0.229", features = ["derive"] }
