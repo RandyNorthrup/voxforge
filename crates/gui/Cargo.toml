@@ -19,7 +19,7 @@ eframe = "=0.37.0"
 egui = "=0.37.0"
 hound = "=3.5.1"
 rfd = { version = "=0.18.0", default-features = false }
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.154"
 voxforge-dsp = { path = "../dsp" }
 
